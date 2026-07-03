@@ -77,3 +77,10 @@ jreleaser {
 }
 
 jreleaserDeploy.dependsOn(":omf-example-plugin:publishAllPublicationsToStagingDeployRepository")
+jreleaserDeploy.outputs.upToDateWhen { false }
+
+tasks.register("deployToMavenCentral") {
+    group = '_delivery'
+    description = 'Sign and deploy all publications to Maven Central via JReleaser'
+    dependsOn(tasks.named('jreleaserDeploy'))
+}
