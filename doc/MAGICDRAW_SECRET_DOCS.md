@@ -397,3 +397,36 @@ void configure(ActionsManager am, Tree tree)
 the selection via `project.browser.containmentTree.selectedNodes`, so selection is still
 accessible. To access other tree state (e.g., which nodes are expanded), subclass
 `OMFBrowserConfigurator` and store the Tree in a ThreadLocal or pass it to the action.
+
+---
+
+## Runtime flags (`com.nomagic.magicdraw.core.Application`, `com.nomagic.runtime.RuntimeEnvironment`)
+
+### Developer / tester mode detection
+
+`Application.runtimeInternal().isDeveloper()` **is** the canonical API — there is no simpler or
+more public alternative. `Application.runtime()` (the public facade) exposes only version and
+application-name getters; every runtime flag lives on the internal subclass
+`Application.RuntimeInternal`.
+
+Useful flags on `Application.runtimeInternal()`:
+
+| Method | Meaning |
+|---|---|
+| `isDeveloper()` | Developer mode |
+| `isTester()` | Tester mode |
+| `isDeveloperOrTester()` | Convenience OR of the two — use instead of calling both |
+| `isDebugEnabled()` / `setDebug(boolean)` | Debug logging flag |
+| `isInDevelopment()` / `isBuilt()` | Running from a dev build vs. a packaged release |
+
+**How the flags get set** (decompiled `RuntimeEnvironment.parse(String[])`): at startup MagicDraw
+sets developer mode if the system property `DEVELOPER` is *non-null* (any value, including
+`false` — presence is what counts), or if `DEVELOPER` appears as a bare command-line argument.
+Same rule for `TESTER`. Setting developer mode also re-sets `System.setProperty("DEVELOPER", "true")`,
+so `System.getProperty("DEVELOPER") != null` works as an equivalent check, but prefer the API.
+
+So: launching MagicDraw with `-DDEVELOPER=true` (or `-DDEVELOPER=false`!) both enable developer mode.
+
+Note `AOMFPlugin.configureConstants()` uses `!isTester() || isDeveloper()` for `GUI_REQUIRED` —
+that is deliberately *not* `isDeveloperOrTester()`: it means "a GUI is required unless we're a
+headless tester, but a developer always gets the GUI".
