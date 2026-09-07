@@ -1,6 +1,6 @@
 # OMF Architecture Reference
 
-Internal implementation details for contributors and maintainers. For the developer-facing guide (how to build features), see [README.md](README.md).
+Internal implementation details for contributors and maintainers. For the developer-facing guide (how to build features), see [PLUGIN_DEVELOPER_GUIDE.md](PLUGIN_DEVELOPER_GUIDE.md).
 
 ---
 

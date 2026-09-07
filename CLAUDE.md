@@ -10,7 +10,7 @@ Open MBSE Framework (OMF) is a framework for developing MagicDraw/Cameo plugins.
 - Model comparison utilities
 - Test framework for functional testing inside MagicDraw
 
-See [README.md](README.md) for the developer guide (how to build features) and [ARCHITECTURE.md](ARCHITECTURE.md) for internal implementation details.
+See [PLUGIN_DEVELOPER_GUIDE.md](PLUGIN_DEVELOPER_GUIDE.md) for the developer guide (how to build features), [README.md](README.md) for dev environment setup, and [ARCHITECTURE.md](ARCHITECTURE.md) for internal implementation details.
 
 ## Build Commands
 
