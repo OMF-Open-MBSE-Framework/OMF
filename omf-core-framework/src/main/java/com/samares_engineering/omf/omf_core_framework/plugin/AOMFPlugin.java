@@ -1,5 +1,5 @@
 /*******************************************************************************
- * @copyright Copyright (c) 2022-2023 Samares-Engineering
+ * @copyright Copyright (c) 2022-2026 Quentin Cespédès
  * @Licence: EPL 2.0
  * @Author: Quentin Cespédès, Clément Mezerette, Hugo Stinson
  * @since 0.0.0
@@ -24,6 +24,7 @@ import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.l
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.core.PluginRegisteringException;
 import com.samares_engineering.omf.omf_core_framework.feature.FeatureRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature;
+import com.samares_engineering.omf.omf_core_framework.feature.mcp.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFBrowserConfigurator;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFDiagramConfigurator;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFMainMenuConfigurator;
@@ -32,6 +33,7 @@ import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemr
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.ProjectOnlyFeatureItemRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.LiveActionEngineFeatureItemRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.OptionFeatureItemRegisterer;
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.SimulationSignalEngineFeatureItemRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.UIActionFeatureItemRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.hooks.FeatureLifeCycleHookFeatureItemRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.itemregisterer.nonprojectonly.hooks.MagicDrawLifeCycleHookFeatureItemRegisterer;
@@ -75,6 +77,7 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
     // Feature item registerers
     private UIActionFeatureItemRegisterer uiActionFeatureItemRegisterer;
     private LiveActionEngineFeatureItemRegisterer liveActionEngineFeatureItemRegisterer;
+    private SimulationSignalEngineFeatureItemRegisterer simulationSignalEngineFeatureItemRegisterer;
     private OptionFeatureItemRegisterer optionFeatureItemRegisterer;
     private ProjectOnlyUIActionFeatureItemRegisterer projectOnlyUiActionRegisterer;
     private ProjectOnlyLiveActionEngineFeatureItemRegisterer projectOnlyLiveActionEngineFeatureItemRegisterer;
@@ -216,6 +219,7 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
             this.featureRegisterer = initFeatureRegisterer();
             this.uiActionFeatureItemRegisterer = new UIActionFeatureItemRegisterer(this);
             this.liveActionEngineFeatureItemRegisterer = new LiveActionEngineFeatureItemRegisterer();
+            this.simulationSignalEngineFeatureItemRegisterer = new SimulationSignalEngineFeatureItemRegisterer();
             this.optionFeatureItemRegisterer = new OptionFeatureItemRegisterer();
             this.projectOnlyUiActionRegisterer = new ProjectOnlyUIActionFeatureItemRegisterer(this);
             this.projectOnlyLiveActionEngineFeatureItemRegisterer = new ProjectOnlyLiveActionEngineFeatureItemRegisterer();
@@ -226,6 +230,7 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
             List<FeatureItemRegisterer> defaultFeatureRegisterer = List.of(
                     getUiActionFeatureItemRegisterer(),
                     getLiveActionEngineRegisterer(),
+                    getSimulationSignalEngineFeatureItemRegisterer(),
                     getOptionRegisterer(),
                     getProjectLifeCycleHookFeatureItemRegisterer(),
                     getMagicDrawLifeCycleHookFeatureItemRegisterer(),
@@ -266,6 +271,10 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
                     features.put(f.getName(), f);
                 }
             });
+
+            if (!features.containsKey(DefaultMCPFeature.FEATURE_NAME)) {
+                features.put(DefaultMCPFeature.FEATURE_NAME, new DefaultMCPFeature());
+            }
         } catch (Exception e) {
             throw new PluginRegisteringException("Error occurred during FeatureConfiguration", e);
         }
@@ -385,6 +394,10 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
     @Override
     public LiveActionEngineFeatureItemRegisterer getLiveActionEngineRegisterer() {
         return liveActionEngineFeatureItemRegisterer;
+    }
+
+    public SimulationSignalEngineFeatureItemRegisterer getSimulationSignalEngineFeatureItemRegisterer() {
+        return simulationSignalEngineFeatureItemRegisterer;
     }
 
     @Override
