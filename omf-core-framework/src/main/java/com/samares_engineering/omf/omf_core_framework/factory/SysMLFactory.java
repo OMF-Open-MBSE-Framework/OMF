@@ -16,9 +16,16 @@ import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Class;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Package;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.*;
 import com.nomagic.uml2.ext.magicdraw.commonbehaviors.mdcommunications.Signal;
+import com.nomagic.uml2.ext.magicdraw.commonbehaviors.mdcommunications.SignalEvent;
+import com.nomagic.uml2.ext.magicdraw.commonbehaviors.mdcommunications.Trigger;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdinternalstructures.Connector;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdinternalstructures.ConnectorEnd;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdports.Port;
+import com.nomagic.uml2.ext.magicdraw.statemachines.mdbehaviorstatemachines.Pseudostate;
+import com.nomagic.uml2.ext.magicdraw.statemachines.mdbehaviorstatemachines.PseudostateKindEnum;
+import com.nomagic.uml2.ext.magicdraw.statemachines.mdbehaviorstatemachines.Region;
+import com.nomagic.uml2.ext.magicdraw.statemachines.mdbehaviorstatemachines.Transition;
+import com.nomagic.uml2.ext.magicdraw.statemachines.mdbehaviorstatemachines.Vertex;
 import com.samares_engineering.omf.omf_core_framework.utils.OMFConstants;
 import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils;
 import com.samares_engineering.omf.omf_core_framework.utils.profile.Profile;
@@ -403,6 +410,53 @@ public class SysMLFactory extends AMagicDrawFactory {
         return literalString;
     }
 
+
+    public Transition createTransition(Region region, Vertex source, Vertex target) {
+        return createTransition(region, source, target, null);
+    }
+
+    public Transition createTransition(Region region, Vertex source, Vertex target, String name) {
+        Transition transition = getMagicDrawFactory().createTransitionInstance();
+        transition.setOwner(region);
+        transition.setSource(source);
+        transition.setTarget(target);
+        if (name != null && !name.isBlank()) {
+            transition.setName(name);
+        }
+        return transition;
+    }
+
+    public Pseudostate createInitialPseudostate(Region region) {
+        Pseudostate initial = getMagicDrawFactory().createPseudostateInstance();
+        initial.setKind(PseudostateKindEnum.INITIAL);
+        initial.setName("initial");
+        initial.setOwner(region);
+        return initial;
+    }
+
+    /**
+     * Owns the signal event on the nearest package. The trigger is added to the transition.
+     */
+    public Trigger addSignalTrigger(Transition transition, Signal signal) {
+        SignalEvent event = getMagicDrawFactory().createSignalEventInstance();
+        event.setSignal(signal);
+        event.setOwner(nearestPackage(transition));
+        Trigger trigger = getMagicDrawFactory().createTriggerInstance();
+        trigger.setEvent(event);
+        transition.getTrigger().add(trigger);
+        return trigger;
+    }
+
+    private Package nearestPackage(Element element) {
+        Element current = element;
+        while (current != null && !(current instanceof Package)) {
+            current = current.getOwner();
+        }
+        if (!(current instanceof Package)) {
+            throw new IllegalArgumentException("No package owner for signal event of " + element.getHumanName());
+        }
+        return (Package) current;
+    }
 
     //Packages
     public Package getSysMLTypeLibraryPackage() {

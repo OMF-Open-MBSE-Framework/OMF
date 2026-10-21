@@ -9,8 +9,13 @@ package com.samares_engineering.omf.omf_core_framework.utils;
 import com.nomagic.magicdraw.core.Application;
 import com.nomagic.magicdraw.core.Project;
 import com.nomagic.magicdraw.sysml.util.SysMLProfile;
+import com.nomagic.magicdraw.ui.browser.Browser;
+import com.nomagic.magicdraw.ui.browser.BrowserTabTree;
+import com.nomagic.magicdraw.ui.browser.ContainmentTree;
+import com.nomagic.magicdraw.ui.browser.Node;
 import com.nomagic.magicdraw.uml.BaseElement;
 import com.nomagic.magicdraw.uml.symbols.DiagramPresentationElement;
+import com.nomagic.magicdraw.uml.symbols.PresentationElement;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Class;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Property;
@@ -187,6 +192,20 @@ public class OMFUtils {
         }
     }
 
+    public static void selectElementsInContainmentTree(List<? extends BaseElement> elements) {
+        try {
+            List<Element> resolved = new ArrayList<>();
+            for (BaseElement base : elements) {
+                if (base instanceof Element) {
+                    resolved.add((Element) base);
+                }
+            }
+            new ElementAction(null).selectManyInBrowser(resolved);
+        } catch (Exception e) {
+            throw new OMFCriticalException("SelectElementsInContainmentTree failed cause: MagicDraw containment tree is not accessible", e);
+        }
+    }
+
 
     public static void openSpecification(String id) {
         try {
@@ -217,5 +236,47 @@ public class OMFUtils {
 
     public static boolean isTestMode() {
         return Objects.equals(System.getProperty("test"), "true");
+    }
+
+    /**
+     * Elements currently selected in the containment tree (browser), in user selection order.
+     */
+    public static List<Element> getSelectedBrowserElements() {
+        if (isProjectVoid()) {
+            return Collections.emptyList();
+        }
+        Browser browser = getProject().getBrowser();
+        if (browser == null) {
+            return Collections.emptyList();
+        }
+        ContainmentTree containmentTree = browser.getContainmentTree();
+        if (containmentTree == null) {
+            return Collections.emptyList();
+        }
+        Node[] nodes = containmentTree.getSelectedNodes();
+        if (nodes == null || nodes.length == 0) {
+            return Collections.emptyList();
+        }
+        return Arrays.stream(nodes)
+                .map(Node::getUserObject)
+                .filter(Objects::nonNull)
+                .filter(Element.class::isInstance)
+                .map(Element.class::cast)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Presentation elements selected on the active diagram, in user selection order.
+     */
+    public static List<PresentationElement> getSelectedDiagramPresentationElements() {
+        if (isProjectVoid()) {
+            return Collections.emptyList();
+        }
+        DiagramPresentationElement activeDiagram = getProject().getActiveDiagram();
+        if (activeDiagram == null) {
+            return Collections.emptyList();
+        }
+        List<PresentationElement> selected = activeDiagram.getSelected();
+        return selected != null ? selected : Collections.emptyList();
     }
 }

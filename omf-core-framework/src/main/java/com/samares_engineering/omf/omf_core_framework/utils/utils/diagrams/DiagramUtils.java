@@ -8,6 +8,7 @@
 package com.samares_engineering.omf.omf_core_framework.utils.utils.diagrams;
 
 import com.nomagic.magicdraw.uml.symbols.DiagramPresentationElement;
+import com.nomagic.magicdraw.uml.symbols.PresentationElement;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Diagram;
 import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils;
 
@@ -29,5 +30,9 @@ public class DiagramUtils {
     public static DiagramPresentationElement getDiagram(Diagram diagram) {
         return Objects.requireNonNull(OMFUtils.getProject(), "Can't get diagram as project is null")
                 .getDiagram(diagram);
+    }
+
+    public static DiagramPresentationElement getDiagramPresentationElement(PresentationElement presentationElement) {
+        return (DiagramPresentationElement) presentationElement.getAbstractDiagramPresentationElement();
     }
 }

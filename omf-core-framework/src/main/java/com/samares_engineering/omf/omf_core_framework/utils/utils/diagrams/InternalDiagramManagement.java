@@ -7,6 +7,7 @@
 package com.samares_engineering.omf.omf_core_framework.utils.utils.diagrams;
 
 
+import com.nomagic.magicdraw.actions.ActionsExecuter;
 import com.nomagic.magicdraw.context.PropertyPathChangeManager;
 import com.nomagic.magicdraw.openapi.uml.PresentationElementsManager;
 import com.nomagic.magicdraw.openapi.uml.ReadOnlyElementException;
