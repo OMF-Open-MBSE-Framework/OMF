@@ -22,6 +22,7 @@ class GenerateArchiModel_V3 : ElementUIAction() {
         if (selectedElements.isEmpty()) return false
 
         return true
+        
     }
 
     override fun actionToPerform(selectedElements: List<Element>) {
