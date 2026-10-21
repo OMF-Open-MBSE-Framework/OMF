@@ -49,7 +49,17 @@ import java.util.Locale
 /** Discovers and invokes OMF capabilities for [MCPFeature] without static tool registration. */
 internal class MCPToolInvoker(private val feature: MCPFeature) {
 
-    fun list(category: String): List<String> =
+    fun list(category: String): List<String> {
+        val extra = MCPToolExtensions.names(category)
+        val builtin = try {
+            builtinList(category)
+        } catch (e: IllegalArgumentException) {
+            if (extra.isEmpty()) throw e else emptyList()
+        }
+        return (builtin + extra).distinct()
+    }
+
+    private fun builtinList(category: String): List<String> =
         when (normalizeCategory(category)) {
             MCPFeature.CATEGORY_FACTORY -> listFactoryMethods()
             MCPFeature.CATEGORY_LAYOUT -> listPublicInstanceMethodsOnHierarchy(LayoutManager::class.java)
@@ -87,7 +97,12 @@ internal class MCPToolInvoker(private val feature: MCPFeature) {
             else -> throw IllegalArgumentException("Unknown MCP category: $category")
         }
 
-    fun call(category: String, name: String, args: Array<out Any?>): Any? =
+    fun call(category: String, name: String, args: Array<out Any?>): Any? {
+        MCPToolExtensions.find(category, name)?.let { return it.invoke(args) }
+        return builtinCall(category, name, args)
+    }
+
+    private fun builtinCall(category: String, name: String, args: Array<out Any?>): Any? =
         when (normalizeCategory(category)) {
             MCPFeature.CATEGORY_FACTORY -> invokeFactory(name, args)
             MCPFeature.CATEGORY_LAYOUT -> invokeLayout(name, args)
