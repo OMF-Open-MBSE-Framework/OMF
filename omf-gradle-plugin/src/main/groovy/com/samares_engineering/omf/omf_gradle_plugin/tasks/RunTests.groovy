@@ -10,7 +10,9 @@ abstract class RunTests extends JavaExec {
         dependsOn 'installTestPlugin'
 
         classpath project.configurations.mdLibrary
-        workingDir "$project.buildDir/install"
+        def installDir = project.file("$project.buildDir/install")
+        workingDir installDir
+        def vmOptions = '@' + new File(installDir, 'bin/vm.options').absolutePath.replace('\\', '/')
         mainClass = 'com.nomagic.magicdraw.commandline.CommandLineActionLauncher'
 
         javaLauncher.set(
@@ -34,7 +36,7 @@ abstract class RunTests extends JavaExec {
                 "-XX:-OmitStackTraceInFastThrow",
                 "--illegal-access=permit",
                 "-Dfile.encoding=UTF-8",
-                "@bin/vm.options",
+                vmOptions,
                 "-Djdk.util.zip.disableZip64ExtraFieldValidation=true"
         ]
         // Test args

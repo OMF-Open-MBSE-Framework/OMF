@@ -133,7 +133,7 @@ class OmfGradlePlugin implements Plugin<Project> {
             description = "Deliver the plugin to the local file system"
             dependsOn 'zipPluginLocally'
 
-            from "$project.buildDir/builtPlugin/$project.version/${mdPluginBuild.pluginDeliveryName.get()}.zip"
+            from "$project.buildDir/builtPlugin/${project.mdVersionShort}/$project.version/${mdPluginBuild.pluginDeliveryName.get()}.zip"
             into mdPluginBuild.localDeliveryDirectory.get()
             doLast {
                 print "Plugin delivered to file:///${mdPluginBuild.localDeliveryDirectory.get()}"
@@ -147,7 +147,7 @@ class OmfGradlePlugin implements Plugin<Project> {
             description = "Deliver the test plugin to the local file system"
             dependsOn 'zipTestPluginLocally'
 
-            from "$project.buildDir/builtPlugin/$project.version/${mdPluginBuild.testPluginDeliveryName.get()}.zip"
+            from "$project.buildDir/builtPlugin/${project.mdVersionShort}/$project.version/${mdPluginBuild.testPluginDeliveryName.get()}.zip"
             into mdPluginBuild.localDeliveryDirectory.get()
             doLast {
                 print "Test plugin delivered to file:///${mdPluginBuild.localDeliveryDirectory.get()}"
@@ -164,7 +164,7 @@ class OmfGradlePlugin implements Plugin<Project> {
             from "$project.buildDir/$project.pluginPackageFolderName"
 
             archiveFileName = "${mdPluginBuild.pluginDeliveryName.get()}.zip"
-            destinationDirectory = project.file("$project.buildDir/builtPlugin/$project.version")
+            destinationDirectory = project.file("$project.buildDir/builtPlugin/${project.mdVersionShort}/$project.version")
         }
     }
 
@@ -177,7 +177,7 @@ class OmfGradlePlugin implements Plugin<Project> {
             from "$project.buildDir/${project.testPluginPackageFolderName}"
 
             archiveFileName = "${mdPluginBuild.testPluginDeliveryName.get()}.zip"
-            destinationDirectory = project.file("$project.buildDir/builtPlugin/$project.version")
+            destinationDirectory = project.file("$project.buildDir/builtPlugin/${project.mdVersionShort}/$project.version")
         }
     }
 
@@ -189,17 +189,21 @@ class OmfGradlePlugin implements Plugin<Project> {
             dependsOn project.configurations.mdApplicationArchive
 
             def cameoConf = project.configurations.mdApplicationArchive
-            def isAlreadyInstalled = new File("$project.buildDir/install").exists()
             doLast {
+                def installDir = project.file("$project.buildDir/install")
+                // A leftover directory without the launcher files still makes runPlugin fail with
+                // "could not open `bin/vm.options'".
+                def installComplete = new File(installDir, 'bin/vm.options').isFile() &&
+                        new File(installDir, 'data/application.conf').isFile()
                 if (cameoConf.isEmpty()) {
                     //throw new GradleException("Can't install Magicdraw as magicdraw dependency has not been configured")
-                } else if (isAlreadyInstalled) {
+                } else if (installComplete) {
                     print "Skipping installing Magicdraw as it is already installed"
                 } else {
                     print "Installing Magicdraw"
                     project.copy {
                         from project.zipTree(cameoConf.first())
-                        into "$project.buildDir/install"
+                        into installDir
                     }
                 }
             }
@@ -297,7 +301,10 @@ class OmfGradlePlugin implements Plugin<Project> {
             myPluginId = mdPluginBuild.myTestPluginId
             pluginUnderTestId = mdPluginBuild.myPluginId
             pluginUnderTestName = mdPluginBuild.myPluginName
-            resolvedArtifacts = project.configurations.testPluginLibrary.toSet()
+            // Lazy: resolving a configuration while tasks are configured forces the evaluation of
+            // project dependencies mid-resolution, which forbids them from applying plugins that
+            // register projectsEvaluated hooks (e.g. Kotlin in omf-public-features).
+            resolvedArtifacts.set(project.provider { project.configurations.testPluginLibrary.toSet() })
         }
     }
 
@@ -314,7 +321,8 @@ class OmfGradlePlugin implements Plugin<Project> {
             myPackage = mdPluginBuild.myPackage
             myPluginName = mdPluginBuild.myPluginName
             myPluginId = mdPluginBuild.myPluginId
-            resolvedArtifacts = project.configurations.pluginLibrary.toSet()
+            // Lazy: see registerPackageTestPluginTask.
+            resolvedArtifacts.set(project.provider { project.configurations.pluginLibrary.toSet() })
         }
     }
 
