@@ -13,7 +13,7 @@ import com.samares_engineering.omf.omf_public_features.mcp.actions.StopMcpServer
 
 /**
  * MCP (Model Context Protocol) server feature: exposes the active MagicDraw project to external LLM agents over
- * Streamable HTTP on `http://127.0.0.1:<port>/mcp`. See doc/MCP_SERVER_DESIGN.md.
+ * Streamable HTTP on `http://127.0.0.1:<port>/mcp`. See MCP_SERVER_DESIGN.md in this package.
  *
  * Start trigger: `onRegistering()` runs before the feature's options are registered (FeatureRegisterer order), so the
  * server is started from the MagicDraw startup hook, which fires once after every feature and option exists. When the

@@ -269,4 +269,4 @@ Add `-H "Authorization: Bearer <token>"` when a token is configured.
 - Java MCP SDK (for comparison): https://github.com/modelcontextprotocol/java-sdk
 - Community prior art: https://github.com/ajhcs/cameo-mcp-bridge (MIT; Java plugin + Python stdio proxy, ~150 tools)
 - MagicDraw 2026x OpenAPI documentation: https://docs.nomagic.com/DEVG/2026x
-- OMF: `ARCHITECTURE.md` §5–6 (barrier, sessions, rollback), `PLUGIN_DEVELOPER_GUIDE.md` (features, hooks, options)
+- OMF: [ARCHITECTURE.md](../../../../../../../../../ARCHITECTURE.md) §5–6 (barrier, sessions, rollback), [PLUGIN_DEVELOPER_GUIDE.md](../../../../../../../../../PLUGIN_DEVELOPER_GUIDE.md) (features, hooks, options)

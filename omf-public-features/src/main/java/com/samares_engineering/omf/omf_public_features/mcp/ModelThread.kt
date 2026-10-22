@@ -13,7 +13,7 @@ import kotlin.concurrent.withLock
  * Ktor coroutine threads away from the model and lets MagicDraw's own threading assumptions hold. Writes are
  * additionally serialized with a lock so two concurrent agents cannot interleave sessions.
  *
- * Trade-off (documented in doc/MCP_SERVER_DESIGN.md): long tool calls freeze the UI for their duration.
+ * Trade-off (documented in MCP_SERVER_DESIGN.md in this package): long tool calls freeze the UI for their duration.
  */
 object ModelThread {
     private val writeLock = ReentrantLock()

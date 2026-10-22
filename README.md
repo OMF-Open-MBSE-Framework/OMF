@@ -10,7 +10,7 @@ This project contains a framework for the development of Magicdraw plugins. As s
 | [PLUGIN_DEVELOPER_GUIDE.md](PLUGIN_DEVELOPER_GUIDE.md) | How to **use OMF** to build your own MagicDraw plugin: project setup, features, UI actions, live actions, hooks, environment options, logging & error handling, tests |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | OMF internal implementation details, for contributors and maintainers |
 | [doc/MAGICDRAW_SECRET_DOCS.md](doc/MAGICDRAW_SECRET_DOCS.md) | Undocumented or poorly documented MagicDraw API behaviors |
-| [doc/MCP_SERVER_DESIGN.md](doc/MCP_SERVER_DESIGN.md) | MCP server feature (LLM agent access to MagicDraw): architecture, stack decisions, security, threading model, tool catalogue, open questions |
+| [MCP_SERVER_DESIGN.md](omf-public-features/src/main/java/com/samares_engineering/omf/omf_public_features/mcp/MCP_SERVER_DESIGN.md) | MCP server feature (LLM agent access to MagicDraw): architecture, stack decisions, security, threading model, tool catalogue, open questions |
 
 # Dev environment setup
 
