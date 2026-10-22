@@ -21,6 +21,7 @@ import com.samares_engineering.omf.omf_core_framework.ui.projectoptions.FeatureP
 import com.samares_engineering.omf.omf_example_plugin.test.feature.FeatureCopyID;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.LocalAPIBatch;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.LocalBatch;
+import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.LocalMcpBatch;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.TWCBatch;
 import com.samares_engineering.omf.omf_public_features.testGeneration.TestGenerationFeature;
 import com.samares_engineering.omf.omf_test_framework.BatchLauncher;
@@ -36,6 +37,7 @@ public class OMFExampleTestPlugin extends AOMFTestPlugin {
 
     // List the test batches to be executed here
     public static final List<Class<? extends ATestBatch>> TEST_BATCHES = Arrays.asList(
+            LocalMcpBatch.class,
             TWCBatch.class,
             LocalAPIBatch.class,
             LocalBatch.class

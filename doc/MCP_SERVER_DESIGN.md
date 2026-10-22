@@ -205,15 +205,23 @@ Spike verification done on 2026-10-22 against MCSE 2026x with `Sandbox project.m
 and then with the project open): `initialize` / `tools/list` / `resources/read`, every tool above including the
 reflection path of `create_element` (`Comment`), stereotype application (`Requirement`), `includeAttributes`,
 `delete_element` followed by `undo` restoring the element, and the error paths (unknown id, unknown type, unknown
-stereotype which rolls the created element back, bad option value, missing filters). Not yet verified: bearer token
-rejection, option change through the Options dialog, restart on a busy port, Teamwork Cloud projects, headless tests.
+stereotype which rolls the created element back, bad option value, missing filters). Not yet verified: option change
+through the Options dialog, restart on a busy port, Teamwork Cloud projects.
 
 - Compile: `./gradlew :omf-public-features:compileKotlin`.
 - Manual: `./gradlew runPlugin`, check the UI console for `[MCP] server listening on http://127.0.0.1:9851/mcp`,
   then the JSON-RPC sequence below or `claude mcp add --transport http magicdraw http://127.0.0.1:9851/mcp`.
-- Functional (planned): a test case in `omf-example-plugin/src/test/.../suites/testcases/mcp/` using
-  `java.net.http.HttpClient` against the running server (`APITestComponent` is Jetty-based and hardcoded to port
-  9850, so it is not reused). Needs the startup hook to fire in `runTests` TESTER mode, to be confirmed.
+- Functional: `LocalMcpBatch` (`omf-example-plugin/src/test/.../suites/batches/LocalMcpBatch.kt`, first batch in
+  `OMFExampleTestPlugin.TEST_BATCHES`) runs three cases from `suites/testcases/mcp/` over HTTP with a JDK
+  `HttpClient` (`McpTestClient`), headless via `./gradlew runTestsNoLog`:
+  - `T1_McpHandshakeAndRead`: initialize, tools/list, get_status/get_root/get_children/find_elements, error on bad id;
+  - `T2_McpEditModel`: create package/block/stereotyped class, update, get_element with attributes, rollback of a
+    failed creation, delete; each step checked against the live model;
+  - `T3_McpBearerToken`: server restarted with a token; anonymous and wrong-token requests get 401, the right token
+    passes, a session obtained with the token is still rejected without it; token removed afterwards.
+  The tests extend `AMcpTestCase`, which overrides `test()` to run outside the framework's automatic session (a write
+  tool refuses to run when a session is already open) and starts the server itself if the MagicDraw startup hook did
+  not fire in command-line mode. All three pass on MCSE 2026x (2026-10-22).
 
 ```bash
 # 1. initialize (read the Mcp-Session-Id response header)
