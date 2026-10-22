@@ -488,6 +488,7 @@ Import these as `pluginLibrary` dependencies to get ready-to-use functionality:
 | Feature class | What it provides |
 |---|---|
 | `APIServerFeature` | Embedded Jetty REST API server — exposes the open model over HTTP. Port configurable via env options. |
+| `McpServerFeature` | MCP (Model Context Protocol) server for external LLM agents — read, search and edit the open model, read/write env options, over Streamable HTTP on `127.0.0.1:9851/mcp` (port and bearer token configurable via env options). See [doc/MCP_SERVER_DESIGN.md](doc/MCP_SERVER_DESIGN.md). |
 | `TestGenerationFeature` | Generates JUnit test stubs from model snapshots using JavaPoet + JavaParser |
 | `StereotypesFeature` | CSV-driven stereotype application rules (`type_config.csv`, `instance_config.csv`, `organizer_config.csv`) |
 | `CloneElementFeature` | Browser actions to clone Part, Port, Property, or Type elements |
@@ -500,10 +501,12 @@ Import these as `pluginLibrary` dependencies to get ready-to-use functionality:
 
 | Component | Version | Used for |
 |---|---|---|
-| Kotlin | 1.9.23 | Primary language for all new code |
+| Kotlin | 2.4.0 | Primary language for all new code (`kotlinVersion`) |
 | JVM target | 21 | Runtime requirement (updated from 17 in the 2026x migration) |
 | MagicDraw | 2026x | Target platform — set `mdVersionShort` in `gradle.properties` to switch versions |
 | Jetty | 9.4.38 | Embedded HTTP server backing `APIServerFeature` |
+| Kotlin MCP SDK | 0.15.0 | `kotlin-sdk-server`, MCP protocol and Streamable HTTP transport backing `McpServerFeature` (`mcpKotlinSdkVersion`) |
+| Ktor | 3.5.1 | CIO server engine for `McpServerFeature` (`ktorVersion`) |
 | JUnit | 4.12 | Test runner used by `omf-test-framework` for headless MagicDraw tests |
 | JavaPoet | 1.13.0 | Generates Java source files programmatically — used by `TestGenerationFeature` to emit test stubs |
 | JavaParser | 3.25.4 | Parses existing Java source files — used by `TestGenerationFeature` to analyse and update test code |

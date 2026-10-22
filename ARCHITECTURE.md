@@ -24,7 +24,7 @@ omf-gradle-plugin                (build tooling — applied via includeBuild)
 
 Base package: `com.samares_engineering.omf`
 
-Key versions: OMF 2.2.1-SNAPSHOT · Kotlin 1.9.23 · JVM 21 · MagicDraw default 2026x
+Key versions: OMF 2.2.1-SNAPSHOT · Kotlin 2.4.0 · JVM 21 · MagicDraw default 2026x
 
 ---
 

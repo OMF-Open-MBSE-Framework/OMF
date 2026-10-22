@@ -430,3 +430,23 @@ So: launching MagicDraw with `-DDEVELOPER=true` (or `-DDEVELOPER=false`!) both e
 Note `AOMFPlugin.configureConstants()` uses `!isTester() || isDeveloper()` for `GUI_REQUIRED` —
 that is deliberately *not* `isDeveloperOrTester()`: it means "a GUI is required unless we're a
 headless tester, but a developer always gets the GUI".
+
+## 2026x API facts checked while building the MCP server feature
+
+- `StereotypesHelper.getStereotype(Project, String)` (two arguments) no longer exists; only
+  `getStereotype(Project, String, Profile)` does. To find a stereotype by name across all profiles, iterate
+  `StereotypesHelper.getAllStereotypes(project)`.
+- Element documentation helpers live in `com.nomagic.uml2.ext.jmi.helpers.CoreHelper` (`getComment(Element)`,
+  `setComment(Element, String)`), not in `ModelHelper`.
+- `com.nomagic.magicdraw.uml.ClassTypes.getClassTypeForShortNames(Collection<String>)` resolves UML metaclass short
+  names (`Class`, `Package`, `Port`...) to the interface classes expected by `Finder.byTypeRecursively().iterator(...)`.
+- `Finder` inner classes are `ByTypeRecursivelyFinder`, `ByScopeFinder`, `ByNameRecursivelyFinder`... and return
+  `com.nomagic.ci.persistence.local.query.CloseableIterator`, which must be closed.
+- `com.nomagic.uml2.impl.ElementsFactory` exposes one `create<Metaclass>Instance()` method per metaclass; the new
+  element has no owner until `setOwner` is called.
+- `Application.getInstance().getOpenAPIVersion()` is the only plain version accessor on `Application`; there is no
+  public `MDVersion` class in the 2026x `lib/` jars.
+- Gradle: a module that applies the Kotlin plugin and is resolved through `pluginLibrary` by `omf-example-plugin`
+  must be listed with `evaluationDependsOn(':module')` in `omf-example-plugin/build.gradle`, otherwise the OMF gradle
+  plugin's configuration-time `pluginLibrary` resolution evaluates it nested and Kotlin fails with
+  "Gradle#projectsEvaluated(Action) cannot be executed in the current context".

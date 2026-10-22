@@ -27,6 +27,7 @@ import com.samares_engineering.omf.omf_example_plugin.features.sysmlv2_explo.Sys
 import com.samares_engineering.omf.omf_public_features.activablefeatureoption.FeatureActivationFromOptionFeature;
 import com.samares_engineering.omf.omf_public_features.clonefeature.CloneElementFeature;
 import com.samares_engineering.omf.omf_public_features.featuredeactivation.FeaturesDeactivationFeature;
+import com.samares_engineering.omf.omf_public_features.mcp.McpServerFeature;
 import com.samares_engineering.omf.omf_public_features.partblock_hyperttext.HyperLinkFeature;
 import com.samares_engineering.omf.smart_private.privatefeaturelibrary.patterncreation.PatternCreationFeature;
 
@@ -79,6 +80,7 @@ public class OMFExamplePlugin extends AOMFPlugin {
 
                 new OptionsExampleFeature(),
                 new ActionShowcaseFeature(),
+                new McpServerFeature(),
 
                 // Default deactivation of features
                 new FeatureActivationFromOptionFeature()
