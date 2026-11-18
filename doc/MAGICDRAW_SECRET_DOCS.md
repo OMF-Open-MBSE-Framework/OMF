@@ -450,3 +450,22 @@ headless tester, but a developer always gets the GUI".
   must be listed with `evaluationDependsOn(':module')` in `omf-example-plugin/build.gradle`, otherwise the OMF gradle
   plugin's configuration-time `pluginLibrary` resolution evaluates it nested and Kotlin fails with
   "Gradle#projectsEvaluated(Action) cannot be executed in the current context".
+- Tagged-value helpers (`getStereotypePropertyValue`, `getStereotypePropertyValueAsString`,
+  `setStereotypePropertyValue`, `getTaggedValue`) are declared on `com.nomagic.uml2.ext.jmi.helpers.TagsHelper`;
+  `StereotypesHelper extends TagsHelper`. Java callers can keep writing `StereotypesHelper.setStereotypePropertyValue`,
+  but Kotlin does not resolve static methods through a subclass: call `TagsHelper.…` from Kotlin.
+- `com.nomagic.magicdraw.copypaste.CopyPasting.copyPasteElements(List<Element>, Element owner)` is MagicDraw's own
+  deep copy (used by OMF `CloneManager`); it returns the copied elements and redirects references among them.
+- `ImageExporter` constants: `JPEG = 0`, `PNG = 1`, `SVG = 5`. `export(AbstractDiagramPresentationElement, int, File)`
+  writes the file; call `DiagramPresentationElement.ensureLoaded()` first.
+- Diagram types for `ModelElementsManager.createDiagram(type, namespace)` are human names such as
+  `"SysML Block Definition Diagram"`, `"SysML Internal Block Diagram"`, `"SysML Requirement Diagram"`; validate with
+  `Application.getInstance().getDiagramDescriptor(type) != null`. `DiagramPresentationElement.getDiagramType().getType()`
+  returns the same string.
+- `PresentationElementsManager.createShapeElement(element, diagramPresentationElement)` places a top-level shape;
+  `createPathElement(relationship, sourcePE, targetPE)` needs both end symbols, found with
+  `diagramPE.findPresentationElement(element, null)`.
+- `Project.getCommandHistory().getCommandForRedo()` is null when there is nothing to redo.
+- Browser selection: `project.getBrowser().getContainmentTree().getSelectedNodes()` then `Node.getUserObject()`;
+  diagram selection: `project.getActiveDiagram().getSelected()` (presentation elements).
+- Saving a local project: `ProjectsManager.saveProject(ProjectDescriptorsFactory.getDescriptorForProject(project), true)`.

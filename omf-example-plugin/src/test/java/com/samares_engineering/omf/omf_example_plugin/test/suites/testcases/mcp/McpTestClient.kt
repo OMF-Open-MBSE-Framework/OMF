@@ -18,7 +18,7 @@ import java.time.Duration
  */
 class McpTestClient(private val baseUrl: String, private val token: String? = null) {
 
-    data class ToolResult(val text: String, val isError: Boolean) {
+    data class ToolResult(val text: String, val isError: Boolean, val imageBase64: String? = null) {
         /** The tool payload parsed as JSON (tools return JSON text unless they failed). */
         val json: JsonObject get() = parser.parseToJsonElement(text).jsonObject
     }
@@ -64,9 +64,11 @@ class McpTestClient(private val baseUrl: String, private val token: String? = nu
 
     fun callTool(name: String, arguments: String = "{}"): ToolResult {
         val result = request("tools/call", """{"name":"$name","arguments":$arguments}""")
-        val text = result.getValue("content").jsonArray.first().jsonObject.getValue("text").jsonPrimitive.content
+        val content = result.getValue("content").jsonArray.map { it.jsonObject }
+        val text = content.first { it["type"]?.jsonPrimitive?.content == "text" }.getValue("text").jsonPrimitive.content
+        val image = content.firstOrNull { it["type"]?.jsonPrimitive?.content == "image" }?.getValue("data")?.jsonPrimitive?.content
         val isError = result["isError"]?.jsonPrimitive?.booleanOrNull ?: false
-        return ToolResult(text, isError)
+        return ToolResult(text, isError, image)
     }
 
     /** The server answers with plain JSON, but a Streamable HTTP server may also frame the reply as SSE. */

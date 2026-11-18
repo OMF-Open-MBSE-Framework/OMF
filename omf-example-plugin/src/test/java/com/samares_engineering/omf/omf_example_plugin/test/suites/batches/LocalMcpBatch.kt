@@ -3,6 +3,7 @@ package com.samares_engineering.omf.omf_example_plugin.test.suites.batches
 import com.samares_engineering.omf.omf_example_plugin.test.suites.testcases.mcp.T1_McpHandshakeAndRead
 import com.samares_engineering.omf.omf_example_plugin.test.suites.testcases.mcp.T2_McpEditModel
 import com.samares_engineering.omf.omf_example_plugin.test.suites.testcases.mcp.T3_McpBearerToken
+import com.samares_engineering.omf.omf_example_plugin.test.suites.testcases.mcp.T4_McpStereotypesRelationshipsDiagrams
 import com.samares_engineering.omf.omf_test_framework.templates.batches.ATestBatchLocal
 import org.junit.runner.RunWith
 import org.junit.runners.Suite
@@ -13,6 +14,7 @@ import org.junit.runners.Suite
     T1_McpHandshakeAndRead::class,
     T2_McpEditModel::class,
     T3_McpBearerToken::class,
+    T4_McpStereotypesRelationshipsDiagrams::class,
 )
 class LocalMcpBatch : ATestBatchLocal() {
     override fun initVariable() {

@@ -116,7 +116,10 @@ default way to add capabilities.
 Future options: run reads off the EDT behind a read-only guard; report progress with MCP progress notifications for
 long operations; per-call timeouts; MCP `tasks` for long-running work.
 
-## 6. Spike tool set
+## 6. Implemented tools
+
+Tool groups live in `tools/`: `ProjectTools`, `ElementReadTools`, `ElementEditTools`, `StereotypeTools`,
+`RelationshipTools`, `DiagramTools`, `WorkbenchTools`, `OptionTools`. "Write" tools run in one undoable session.
 
 | Tool | Write | Input | Notes |
 |---|---|---|---|
@@ -129,8 +132,28 @@ long operations; per-call timeouts; MCP `tasks` for long-running work.
 | `find_elements` | no | `name?`, `metaclass?`, `stereotype?`, `scopeId?`, `limit?` | `Finder.byTypeRecursively` / `Finder.byScope`; `ClassTypes.getClassTypeForShortNames` resolves the metaclass; `truncated` flag |
 | `create_element` | yes | `type`, `ownerId`, `name?`, `stereotype?` | `SysMLFactory` for Block/InterfaceBlock/ConstraintBlock/Package/Class/PartProperty/ValueProperty/ProxyPort/Activity/Signal, otherwise `ElementsFactory.create<Type>Instance()` by reflection; `LockerManager.canEdit` on the owner |
 | `update_element` | yes | `id`, `name?`, `documentation?` | `NamedElement.name`, `CoreHelper.setComment` |
+| `move_element` | yes | `id`, `newOwnerId` | `Element.setOwner`, refuses cycles and reports when MagicDraw rejects the move |
+| `clone_element` | yes | `id`, `ownerId?` | `CopyPasting.copyPasteElements` (MagicDraw copy/paste, references redirected among copies) |
 | `delete_element` | yes | `id` | `SysMLFactory.removeElement` |
-| `undo` | no | — | `UndoManager.undo(project)` |
+| `undo` / `redo` | no | — | `UndoManager.undo/redo(project)`; `redo` fails when the command history has nothing to redo |
+| `list_profiles` | no | — | `StereotypesHelper.getAllProfiles` with stereotype counts |
+| `list_stereotypes` | no | `profile?`, `name?`, `limit?` | `getAllStereotypes` → name, profile, abstract, base metaclasses (`getBaseClasses`), tag definitions (own + inherited `ownedAttribute`, `base_*` excluded) |
+| `apply_stereotype` | yes | `id`, `stereotype`, `profile?` | `canApplyStereotype` check, then `addStereotype`; name clashes resolved by `profile`, SysML preferred |
+| `remove_stereotype` | yes | `id`, `stereotype` | `removeStereotype` of an applied stereotype |
+| `get_tag_values` | no | `id`, `stereotype?` | `TagsHelper.getStereotypePropertyValue` per tag; elements as `{id, name}`, literals as names |
+| `set_tag_value` | yes | `id`, `stereotype`, `tag`, `value` | value coerced from the tag type (Boolean/Integer/Real/String, enumeration literal by name, element by id; array for multi-valued; `null` clears); `TagsHelper.setStereotypePropertyValue` |
+| `get_relationships` | no | `id`, `direction?`, `limit?` | `get_directedRelationshipOfSource/Target`, `get_relationshipOfRelatedElement`; each item = summary + `source[]` + `target[]` |
+| `create_relationship` | yes | `type`, `sourceId`, `targetId`, `ownerId?`, `name?`, `stereotype?` | Dependency/Abstraction/Realization/Usage via `ElementsFactory` (client/supplier), Generalization (specific/general, owned by the specific), SysML Satisfy/Verify/Refine/Trace/DeriveReqt/Copy/Allocate = Abstraction + stereotype |
+| `list_diagrams` | no | `scopeId?`, `type?`, `limit?` | `project.diagrams` filtered by owner chain and diagram type substring |
+| `get_diagram` | no | `id`, `limit?` | `ensureLoaded`, recursive walk of `presentationElements` → `{elementId, kind: shape/path, parentElementId}` |
+| `open_diagram` | no | `id` | `DiagramPresentationElement.open()` |
+| `create_diagram` | yes | `type`, `ownerId`, `name?` | `ModelElementsManager.createDiagram(type, namespace)`; type validated with `Application.getDiagramDescriptor` |
+| `add_to_diagram` | yes | `diagramId`, `elementIds[]`, `layout?` | `PresentationElementsManager.createShapeElement` (skips already displayed), `createPathElement` for relationships whose ends are displayed, optional `LayoutManager.applyQuickLayout` |
+| `export_diagram_image` | no | `id`, `maxWidth?` | `ImageExporter.export(diagram, PNG, tempFile)`, downscaled with Java2D, returned as MCP `ImageContent` + a JSON text block with the dimensions |
+| `save_project` | no (EDT) | — | `ProjectsManager.saveProject(ProjectDescriptorsFactory.getDescriptorForProject(project), true)`; refuses TWC projects and never-saved projects |
+| `switch_active_project` | no (EDT) | `name` | `ProjectsManager.setActiveProject` |
+| `get_selection` | no | — | containment tree `selectedNodes` → `userObject`, active diagram `selected` symbols |
+| `select_in_tree` / `open_specification` | no | `id` | `OMFUtils.selectElementInContainmentTree` / `openSpecification` |
 | `get_env_options` | no | `group?` | plugin env option group → name, group, type, value (passwords masked) |
 | `set_env_option` | no | `name`, `value` | coerced by property type; passwords refused; MCP server options apply on restart |
 | `list_omf_features` | no | — | features with registration state and item counts |
@@ -160,30 +183,21 @@ tool (diagram export) must downscale and cap size: large base64 images blow clie
 Grouped by area; "W" marks write tools. Key OMF/MagicDraw APIs are given to speed up implementation.
 
 **Project and session**
-- `open_twc_project`, `save_project` (W), `switch_active_project` — `ProjectsManager`; TWC opening exists in `apiserver/OMFProjectManager`.
-- `redo` — `UndoManager.redo(project)`.
-- `get_selection` — selected elements in the containment tree / active diagram (`OMFUtils.getActiveDiagram`, browser selection).
-- `select_in_tree(id)`, `open_specification(id)` — `OMFUtils.selectElementInContainmentTree`, `OMFUtils.openSpecification`.
+- `open_twc_project` — TWC opening exists in `apiserver/OMFProjectManager`.
 
 **Elements**
-- `move_element(id, newOwnerId)` (W) — `Element.setOwner`, `LockerManager.canEdit` / `isMovable`.
-- `clone_element(id, ownerId)` (W) — `CloneManager` (`omf_core_framework/utils/clone`).
 - `create_elements_batch(json)` (W) — package/blocks/parts/values from one JSON document, precedent `sysml_gpt_explo/actions/ImportFromGPT.java`.
 - `get_element_full(id)` — all references including multi-valued ones, paged.
-
-**Stereotypes and tagged values**
-- `list_profiles`, `list_stereotypes(profile?)` — `StereotypesHelper.getAllStereotypes(project)`, `Profile` wrappers in `omf_core_framework/utils/profile`.
-- `apply_stereotype` / `remove_stereotype` (W) — `StereotypesHelper.addStereotype` / `removeStereotype`.
-- `get_tag_values(id)`, `set_tag_value(id, stereotype, tag, value)` (W) — `StereotypesHelper.getStereotypePropertyValue` / `setStereotypePropertyValue`, `UMLUtils.getAllStereotypeUMLProperties`.
+- `clone_element` currently uses plain copy/paste; `CloneManager` (`omf_core_framework/utils/clone`) could provide the
+  part/port-aware deep clone (connectors, nested ports) as an option.
 
 **Relationships**
-- `get_relationships(id, direction?)` — `ElementGetter.getRelationshipsFromElement`.
-- `create_relationship(type, sourceId, targetId)` (W) — Dependency/Generalization/Association via `ElementsFactory`, connectors via `SysMLFactory.createConnector` / `createConnectorBetweenPorts`.
+- `create_relationship` for Association (two member ends) and Connector (`SysMLFactory.createConnectorBetweenPorts`,
+  needs nested-end property paths); InformationFlow.
 
 **Diagrams**
-- `list_diagrams(ownerId?)`, `open_diagram(id)`, `create_diagram(type, ownerId, name)` (W) — `project.getDiagrams()`, `ModelElementsManager.createDiagram`, `DiagramUtils`.
-- `add_to_diagram(diagramId, elementIds)` (W), `layout_diagram` (W) — `PresentationElementsManager`, `LayoutManager`.
-- `export_diagram_image(id, maxWidth)` — `ImageExporter`, downscaled PNG as MCP image content.
+- `layout_diagram(id)` (W) on an existing diagram, `remove_from_diagram`, symbol positions in `get_diagram`
+  (`PresentationElement.getBounds`), `export_diagram_image` as SVG text for agents that cannot read images.
 
 **Options, features, actions**
 - `get_project_options` / `set_project_option` — `OptionsHelper.getProjectOptionByCategoryName`.
@@ -218,10 +232,14 @@ through the Options dialog, restart on a busy port, Teamwork Cloud projects.
   - `T2_McpEditModel`: create package/block/stereotyped class, update, get_element with attributes, rollback of a
     failed creation, delete; each step checked against the live model;
   - `T3_McpBearerToken`: server restarted with a token; anonymous and wrong-token requests get 401, the right token
-    passes, a session obtained with the token is still rejected without it; token removed afterwards.
+    passes, a session obtained with the token is still rejected without it; token removed afterwards;
+  - `T4_McpStereotypesRelationshipsDiagrams`: profiles/stereotypes listing, Requirement `Id` tag set and read back,
+    apply/remove stereotype (and refusal of Block on a Package), Satisfy and Generalization creation with
+    `get_relationships` in both directions, diagram creation, `add_to_diagram` (shapes + path, skip on second add),
+    `get_diagram`, PNG export (signature and width checked), move (with cycle refusal), clone, undo/redo of the clone.
   The tests extend `AMcpTestCase`, which overrides `test()` to run outside the framework's automatic session (a write
   tool refuses to run when a session is already open) and starts the server itself if the MagicDraw startup hook did
-  not fire in command-line mode. All three pass on MCSE 2026x (2026-10-22).
+  not fire in command-line mode.
 
 ```bash
 # 1. initialize (read the Mcp-Session-Id response header)

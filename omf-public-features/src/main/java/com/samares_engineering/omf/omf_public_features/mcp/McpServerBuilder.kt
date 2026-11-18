@@ -1,9 +1,13 @@
 package com.samares_engineering.omf.omf_public_features.mcp
 
+import com.samares_engineering.omf.omf_public_features.mcp.tools.DiagramTools
 import com.samares_engineering.omf.omf_public_features.mcp.tools.ElementEditTools
 import com.samares_engineering.omf.omf_public_features.mcp.tools.ElementReadTools
 import com.samares_engineering.omf.omf_public_features.mcp.tools.OptionTools
 import com.samares_engineering.omf.omf_public_features.mcp.tools.ProjectTools
+import com.samares_engineering.omf.omf_public_features.mcp.tools.RelationshipTools
+import com.samares_engineering.omf.omf_public_features.mcp.tools.StereotypeTools
+import com.samares_engineering.omf.omf_public_features.mcp.tools.WorkbenchTools
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
@@ -36,6 +40,10 @@ object McpServerBuilder {
         ProjectTools.register(server, feature)
         ElementReadTools.register(server)
         ElementEditTools.register(server)
+        StereotypeTools.register(server)
+        RelationshipTools.register(server)
+        DiagramTools.register(server)
+        WorkbenchTools.register(server)
         OptionTools.register(server, feature)
         server.addResource(
             uri = GUIDE_URI,
@@ -53,6 +61,8 @@ object McpServerBuilder {
         Element ids are opaque MagicDraw ids and the only valid handles: never guess or fabricate one.
         Start with get_status, then get_root and get_children (paged, never recursive); use find_elements to search.
         Each write tool runs in one undoable MagicDraw session; writes fail on read-only or locked elements.
+        Beyond elements you can read and edit stereotypes and tagged values, relationships, and diagrams (including
+        a PNG export); get_selection tells you what the user has selected.
         SysML "Block" is a UML Class with the «Block» stereotype: use metaclass "Class" + stereotype "Block" to search,
         and type "Block" with create_element to create one. Read the omf://guide resource for details.
     """.trimIndent()
@@ -65,8 +75,22 @@ object McpServerBuilder {
         2. `get_root` / `get_children` walk the containment tree page by page (`offset`, `limit`, `nextOffset`).
         3. `find_elements` searches by name substring, metaclass and/or stereotype under an optional scope element.
         4. `get_element` returns documentation; add `includeAttributes: true` for raw attributes.
-        5. `create_element`, `update_element`, `delete_element` edit the model; each call is one undoable session.
-        6. `undo` reverts the last session, which may be a user edit: tell the user before using it.
+        5. `create_element`, `update_element`, `move_element`, `clone_element`, `delete_element` edit the model; each
+           call is one undoable session.
+        6. `undo` / `redo` act on the last session, which may be a user edit: tell the user before using them.
+        7. `get_selection` tells you what the user has selected in the containment tree and the active diagram;
+           `select_in_tree` and `open_specification` show an element to the user.
+
+        ## Stereotypes, tags, relationships, diagrams
+        - `list_profiles` / `list_stereotypes` describe the available stereotypes (metaclasses, tag definitions).
+          `apply_stereotype` / `remove_stereotype` change what is applied; `get_tag_values` / `set_tag_value`
+          read and write tagged values (e.g. Requirement `Id` and `Text`).
+        - `get_relationships` lists dependencies, generalizations, SysML links (Satisfy, Verify...) around an element;
+          `create_relationship` creates one from a source to a target.
+        - `list_diagrams` / `get_diagram` / `open_diagram` / `create_diagram` / `add_to_diagram` /
+          `export_diagram_image` (PNG) work with diagrams. New diagrams are empty: add elements, then relationships
+          whose ends are displayed, with `layout: true` to tidy up.
+        - `save_project` writes the local project file; confirm with the user first.
 
         ## Identity and naming
         - `id`: MagicDraw element id, stable for the life of the element. Always pass ids, never names, to tools.
