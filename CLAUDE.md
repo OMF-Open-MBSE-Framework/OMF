@@ -104,10 +104,11 @@ When configuring `omf-example-plugin/build.gradle`:
 - You should have access to the IntelliJ IDEA MCP server, if not, remind the user to activate it
 - When unsure about the Magicdraw API (in order of priority):
   - look for examples in the existing code
-  - check the doc/MAGICDRAW_SECRET_DOCS.md file
+  - use the `magicdraw-api` skill (and `omf-framework` / `omf-gradle`) if it is installed
   - check the MagicDraw API documentation at https://docs.nomagic.com/DEVG/2026x
   - look at the decompiled MagicDraw classes in IntelliJ external libraries
-- When you are sure about some obscure/undocumented MagicDraw aspect, update the doc/MAGICDRAW_SECRET_DOCS.md file
+- When you are sure about some obscure/undocumented MagicDraw aspect, record it as that skill says, if it is
+  installed; otherwise tell the user what you found
 
 ## Requirements
 
