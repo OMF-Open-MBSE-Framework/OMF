@@ -17,7 +17,7 @@
         class="${plugin.main}">
 
     <requires>
-        <required-plugin id="com.nomagic.requirements" name="Cameo Requirements Modeler" version="2021x Refresh2"/>
+        <required-plugin id="com.nomagic.requirements" name="Cameo Requirements Modeler" version="${md.version}"/>
     </requires>
 
     <runtime>

@@ -1,0 +1,10 @@
+# Shell scripts stay LF on every OS: a script with CRLF line endings does not run on Linux (e.g. a Jenkins agent).
+gradlew text eol=lf
+*.sh text eol=lf
+# Windows scripts stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# Never touch binaries.
+*.jar binary
+*.zip binary
+*.mdzip binary

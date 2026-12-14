@@ -5,6 +5,7 @@ import com.samares_engineering.omf.omf_gradle_plugin.tasks.RunPlugin
 import com.samares_engineering.omf.omf_gradle_plugin.tasks.RunTests
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.JavaExec
@@ -297,6 +298,7 @@ class OmfGradlePlugin implements Plugin<Project> {
             myPluginId = mdPluginBuild.myTestPluginId
             pluginUnderTestId = mdPluginBuild.myPluginId
             pluginUnderTestName = mdPluginBuild.myPluginName
+            mdVersion = mdVersionOf(project)
             resolvedArtifacts = project.configurations.testPluginLibrary.toSet()
         }
     }
@@ -314,7 +316,19 @@ class OmfGradlePlugin implements Plugin<Project> {
             myPackage = mdPluginBuild.myPackage
             myPluginName = mdPluginBuild.myPluginName
             myPluginId = mdPluginBuild.myPluginId
+            mdVersion = mdVersionOf(project)
             resolvedArtifacts = project.configurations.pluginLibrary.toSet()
+        }
+    }
+
+    // MagicDraw version as MagicDraw writes it (e.g. "2026x", "2022x Refresh2"), for the ${md.version} plugin.xml token:
+    // the mdVersion project property when set (needed when mdVersionShort is not a plain version, e.g. MSoSA_2026x),
+    // otherwise mdVersionShort with spaces for underscores.
+    private static Provider<String> mdVersionOf(Project project) {
+        project.provider {
+            def explicit = project.findProperty('mdVersion')
+            def versionShort = project.findProperty('mdVersionShort')
+            explicit ? explicit.toString() : versionShort?.toString()?.replace('_', ' ')
         }
     }
 

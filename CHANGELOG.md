@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Gradle plugin: `${md.version}` token in plugin.xml, filled with the MagicDraw version (the `mdVersion` property, else `mdVersionShort` with spaces for underscores, e.g. "2026x"). Use it for the version of a required MagicDraw plugin such as `com.nomagic.requirements`, so it follows the MagicDraw version instead of going stale
+- foojay toolchain resolver: Gradle downloads the `jvmVersion` JDK when it is not installed
+- `.gitattributes` keeping shell scripts LF and Windows scripts CRLF, so they run on Linux CI
 ### Changed
 ### Fixed
+- Example plugin: `com.nomagic.requirements` was required at version "2021x Refresh2", now `${md.version}`
 ### Removed
 
 ## [2.3.0] - 2026-06-30

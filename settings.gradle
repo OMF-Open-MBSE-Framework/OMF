@@ -25,6 +25,12 @@ pluginManagement {
     includeBuild 'omf-gradle-plugin'
 }
 
+plugins {
+    // Downloads the JDK that the java toolchains ask for (jvmVersion) when it is not installed, so the build does
+    // not depend on whichever JDK happens to be on the machine.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
 rootProject.name = 'open-mbse-framework'
 include 'omf-test-framework'
 include 'omf-core-framework'

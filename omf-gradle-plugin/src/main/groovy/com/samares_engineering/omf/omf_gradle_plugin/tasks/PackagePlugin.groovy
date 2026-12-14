@@ -43,6 +43,14 @@ abstract class PackagePlugin extends DefaultTask {
     @Optional
     abstract Property<String> getPluginUnderTestName()
 
+    /**
+     * MagicDraw version as MagicDraw writes it in plugin.xml (e.g. "2026x", "2022x Refresh2"), used for the
+     * ${md.version} token, typically in the version of a required MagicDraw plugin such as com.nomagic.requirements.
+     */
+    @Input
+    @Optional
+    abstract Property<String> getMdVersion()
+
     @Internal
     boolean isTestPlugin() {
         pluginUnderTestId.isPresent() && pluginUnderTestName.isPresent()
@@ -130,6 +138,9 @@ abstract class PackagePlugin extends DefaultTask {
             filter { it.replace('${plugin.id}', myPluginId.get()) }
             filter { it.replace('${plugin.package}', myPackage.get()) }
             filter { it.replace('${plugin.main}', myPluginMainClass.get()) }
+            if (mdVersion.isPresent()) {
+                filter { it.replace('${md.version}', mdVersion.get()) }
+            }
             if (isTestPlugin()) {
                 filter { it.replace('${plugin.undertest.id}', pluginUnderTestId.get()) }
                 filter { it.replace('${plugin.undertest.name}', pluginUnderTestName.get()) }
