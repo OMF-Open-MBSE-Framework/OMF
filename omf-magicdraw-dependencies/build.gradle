@@ -4,6 +4,10 @@ plugins {
 
 group omfPackage + '.' + mdVersionShort
 
+def mdNomagicPluginVersion = ['2026x_Refresh1', '2026x_Refresh1_MSOSA', '2026x_Refresh1_CSM'].contains(mdVersionShort)
+        ? '2026x_Refresh1' : mdVersionShort
+ext.mdNomagicPluginVersion = mdNomagicPluginVersion
+
 repositories {
     maven {
         allowInsecureProtocol = true
@@ -13,6 +17,10 @@ repositories {
         }
         url = mavenRepoUrl
         name 'SamaresPrivateMavenRepo'
+        // Archives MagicDraw uploadées dans Nexus sans pom.xml
+        metadataSources {
+            artifact()
+        }
     }
 }
 
@@ -31,6 +39,9 @@ dependencies {
             "2024x_Refresh2_SysmlV2"   : "com.nomagic:mcse:2024x_Refresh2_SysmlV2@zip",
             "MSoSA_2026x"              : "com.nomagic.magicdraw:msosa:2026x@zip",
             "2026x"                    : "com.nomagic:mcse:2026x@zip",
+            "2026x_Refresh1"           : "com.nomagic:msosa:2026x_Refresh1@zip",
+            "2026x_Refresh1_MSOSA"     : "com.nomagic:msosa:2026x_Refresh1@zip",
+            "2026x_Refresh1_CSM"       : "com.nomagic:cameo:2026x_Refresh1@zip",
     ]
     if (mdVersionShort == "local" && localMagicdrawArchive) {
         mdApplicationArchive files(localMagicdrawArchive)
@@ -45,30 +56,27 @@ dependencies {
 
     // SysML and MDCustomizationForSysMLProfile
     api fileTree(dir: "$project.parent.buildDir/install/plugins/com.nomagic.requirements", include: ['lib/**.jar'])
+    api fileTree(dir: "$project.parent.buildDir/install/plugins/com.nomagic.magicdraw.sysml", include: ['**/*.jar'])
 }
 
 project.tasks.register('installMagicDraw') {
     it.group = "_install"
     def cameoConf = project.configurations.mdApplicationArchive
-    def isAlreadyInstalled = new File("$project.parent.buildDir/install").exists()
     it.doLast {
+        def installDir = project.file("$project.parent.buildDir/install")
+        def installComplete = new File(installDir, 'bin/vm.options').isFile() &&
+                new File(installDir, 'data/application.conf').isFile()
         if (cameoConf.isEmpty()) {
             throw new GradleException("Can't install Magicdraw as magicdraw dependency has not been configured")
-        } else if (isAlreadyInstalled) {
+        } else if (installComplete) {
             print "Skipping installing Magicdraw as it is already installed"
         } else {
             print "Installing Magicdraw"
             project.copy {
                 from project.zipTree(cameoConf.first())
-                into "$project.parent.buildDir/install"
+                into installDir
             }
         }
-    }
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(jvmVersion)
     }
 }
 

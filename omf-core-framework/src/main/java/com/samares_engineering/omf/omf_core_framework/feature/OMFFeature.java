@@ -1,5 +1,5 @@
 /*******************************************************************************
- * @copyright Copyright (c) 2022-2023 Samares-Engineering
+ * @copyright Copyright (c) 2022-2026 Quentin Cespédès
  * @Licence: EPL 2.0
  * @Author:   Quentin Cespédès, Clément Mezerette, Hugo Stinson, Calliopé Danton Laloy
  * @since     0.0.0
@@ -11,6 +11,7 @@ import com.samares_engineering.omf.omf_core_framework.feature.registrables.actio
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.hooks.base.Hook;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.liveactions.liveaction_engine.LiveActionEngine;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.Option;
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.simulationsignal.engine.SimulationSignalEngine;
 import com.samares_engineering.omf.omf_core_framework.plugin.OMFPlugin;
 
 import java.util.List;
@@ -37,6 +38,7 @@ public interface OMFFeature {
 
     List<UIAction> getUIActions();
     List<LiveActionEngine> getLiveActionEngines();
+    List<SimulationSignalEngine> getSimulationSignalEngines();
     List<Option> getOptions();
     List<Hook> getLifeCycleHooks();
 

@@ -13,6 +13,7 @@ import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.O
 import com.samares_engineering.omf.omf_core_framework.feature.EnvOptionsHelper;
 import com.samares_engineering.omf.omf_core_framework.feature.FeatureRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature;
+import com.samares_engineering.omf.omf_core_framework.feature.mcp.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.SimpleFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.hooks.base.Hook;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.hooks.magicdraw.AOnMagicDrawStartHook;
@@ -111,9 +112,16 @@ public class FeatureActivationFromOptionFeature extends SimpleFeature {
      */
     private void refreshFeatureRegisteringFromEnvOptions() {
         for (var optionProperty : getEnvOptionsHelper().getAllFeatureOptions()) {
+            if (optionProperty == null) {
+                continue;
+            }
             var featureOptional = getEnvOptionsHelper().getFeatureFromOption(getPlugin(), optionProperty);
             if (featureOptional.isPresent()) {
                 var feature = featureOptional.get();
+                if (isMcpFeature(feature)) {
+                    setFeatureActivation(feature, true);
+                    continue;
+                }
                 var deactivateOnStartup = featuresToDeactivateByDefaultOnStartUp.contains(feature);
                 var activatedInOptions = (boolean) optionProperty.getValue();
                 setFeatureActivation(feature, !deactivateOnStartup && activatedInOptions);
@@ -142,6 +150,7 @@ public class FeatureActivationFromOptionFeature extends SimpleFeature {
         features.remove(this); // remove this feature from the list (we don't want to create an option for this feature
         return features
                 .stream()
+                .filter(feature -> !isMcpFeature(feature))
                 .map(envOptionsHelper::createDeactivationOption)
                 .collect(Collectors.toList());
     }
@@ -163,6 +172,12 @@ public class FeatureActivationFromOptionFeature extends SimpleFeature {
      * @param shallBeRegistered true if the feature shall be registered, false otherwise
      */
     public void setFeatureActivation(OMFFeature feature, boolean shallBeRegistered) {
+        if (isMcpFeature(feature)) {
+            if (!feature.isRegistered()) {
+                getFeatureRegister().registerFeature(feature);
+            }
+            return;
+        }
         if (shallBeRegistered && !feature.isRegistered())
             getFeatureRegister().registerFeature(feature);
         else if (!shallBeRegistered && feature.isRegistered())
@@ -171,6 +186,10 @@ public class FeatureActivationFromOptionFeature extends SimpleFeature {
 
     private FeatureRegisterer getFeatureRegister() {
         return getPlugin().getFeatureRegisterer();
+    }
+
+    private boolean isMcpFeature(OMFFeature feature) {
+        return DefaultMCPFeature.FEATURE_NAME.equals(feature.getName());
     }
 
     public List<OMFFeature> getFeaturesToDeactivateByDefaultOnStartUp() {

@@ -7,6 +7,7 @@
 
 package com.samares_engineering.omf.omf_core_framework.errors.cancelsession;
 
+import com.dassault_systemes.modeler.foundation.editing.MacroCommand;
 import com.nomagic.magicdraw.core.Project;
 import com.nomagic.magicdraw.openapi.uml.SessionManager;
 import com.nomagic.magicdraw.ui.notification.Notification;
@@ -18,6 +19,8 @@ import com.samares_engineering.omf.omf_core_framework.errors.LegacyErrorHandler;
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.GenericException;
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.core.LegacyOMFException;
 import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils;
+
+import java.util.Collections;
 
 /**
  * Encapsulate all undo redo management
@@ -187,9 +190,10 @@ public class UndoManager {
      @param project project where the redo shall be processed
      */
     public static void deactivateFirstRedo(Project project) {
-        // TODO migrate this behavior to 2026x
-//        if (project.getCommandHistory().getCommandForRedo() != null)
-//            project.getCommandHistory().getCommandForRedo().clearCommands();
+        MacroCommand redoCommand = project.getCommandHistory().getCommandForRedo();
+        if (redoCommand != null) {
+            redoCommand.set(Collections.emptyList());
+        }
     }
 
 

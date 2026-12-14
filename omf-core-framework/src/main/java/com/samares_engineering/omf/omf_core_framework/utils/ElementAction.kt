@@ -6,31 +6,26 @@
  */
 package com.samares_engineering.omf.omf_core_framework.utils
 
-import com.nomagic.magicdraw.core.Application
 import com.nomagic.magicdraw.ui.dialogs.specifications.SpecificationDialogManager
+import com.nomagic.magicdraw.uml.actions.SelectInContainmentTreeAction
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element
 
 class ElementAction(var element: Element?) {
     fun selectInBrowser() {
-        if (element == null)  return
+        val target = element ?: return
+        SelectInContainmentTreeAction.selectInBrowser(target)
+    }
 
-        val browser = Application.getInstance().mainFrame.browser ?: return
-        val tree = browser.containmentTree
-        var parent = element
-        tree.open()
-        var treePath = tree.openNode(parent)
-
-        while (treePath == null && parent != null) {
-            parent = parent.owner
-            treePath = tree.openNode(parent)
-        }
-
-        if (treePath == null) {
-            Application.getInstance().guiLog.showMessage(
-                "Element " +
-                        element!!.humanName + " not found in browser."
-            )
-        }
+    /**
+     * MagicDraw's containment tree is lazy. A detached [com.nomagic.magicdraw.ui.browser.Node]
+     * is registered in the browser map and its path is not a row, so [setSelectedNodes] clears
+     * the highlight. [SelectInContainmentTreeAction] unlocks the tree and selects the real path.
+     * Call this outside a UML session: a session keeps node updates locked, so the last parent
+     * (the one that must open to show the target) stays collapsed until a later call.
+     */
+    fun selectManyInBrowser(elements: List<Element>) {
+        if (elements.isEmpty()) return
+        SelectInContainmentTreeAction.selectInBrowser(elements)
     }
 
     fun openSpecification() {

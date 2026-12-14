@@ -34,7 +34,8 @@ class TransactionElementListener : AElementListener(), TransactionCommitListener
 
     private fun runnable() {
         try {
-            if (!isActivated || CopyPasteManager.isPasting(OMFUtils.getProject())) return
+            val project = OMFUtils.getProject()
+            if (!isActivated || project == null || CopyPasteManager.isPasting(project)) return
 
             allTriggeredEventsInThisBatch!!.forEach(Consumer { event: PropertyChangeEvent? -> this.manageAnalysis(event) })
 

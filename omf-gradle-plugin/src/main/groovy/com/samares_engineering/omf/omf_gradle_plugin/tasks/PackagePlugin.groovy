@@ -125,6 +125,8 @@ abstract class PackagePlugin extends DefaultTask {
 
     private void generatePluginXml() {
         String pluginLibrariesLines = getPluginLibrariesLines()
+        def toolVersion = OmfGradleUtils.resourceManagerToolVersion(project.findProperty('mdVersionShort')?.toString())
+        def minVersion = project.findProperty('minVersion')?.toString()?.trim() ?: toolVersion
 
         project.copy {
             from "$distFolder/template/descriptors/plugin/plugin.xml"
@@ -135,6 +137,8 @@ abstract class PackagePlugin extends DefaultTask {
             filter { it.replace('${plugin.name}', myPluginName.get()) }
             filter { it.replace('${human.version}', humanVersion.get()) }
             filter { it.replace('${internal.version}', internalVersion) }
+            filter { it.replace('${md.tool.version}', toolVersion) }
+            filter { it.replace('${min.version}', minVersion) }
             filter { it.replace('${plugin.id}', myPluginId.get()) }
             filter { it.replace('${plugin.package}', myPackage.get()) }
             filter { it.replace('${plugin.main}', myPluginMainClass.get()) }
@@ -164,6 +168,10 @@ abstract class PackagePlugin extends DefaultTask {
         def descriptorFileDestinationDir = "$buildDistFolder/data/resourcemanager"
         def templateDescriptor = findResourceDescriptor()
         def generatedInstallLines = generateDescriptorInstallLines()
+        def toolVersion = OmfGradleUtils.resourceManagerToolVersion(project.findProperty('mdVersionShort')?.toString())
+        def minVersion = project.findProperty('minVersion')?.toString()?.trim() ?: toolVersion
+        def resourceId = resourceManagerId()
+        def compatibleResources = OmfGradleUtils.compatibleResourceLines(toolVersion, minVersion)
         project.copy {
             from templateDescriptor
             filter { it.replace(
@@ -171,9 +179,18 @@ abstract class PackagePlugin extends DefaultTask {
                     '<!-- START AUTO-GENERATED -->' + System.lineSeparator()
                             + System.lineSeparator() + generatedInstallLines
             )}
+            filter { line ->
+                if (line.contains('<!-- COMPATIBLE RESOURCES -->')) {
+                    return compatibleResources
+                }
+                return line
+            }
             filter { it.replace('${human.version}', humanVersion.get()) }
             filter { it.replace('${internal.version}', internalVersion) }
             filter { it.replace('${resource.version}', resourceVersion) }
+            filter { it.replace('${md.tool.version}', toolVersion) }
+            filter { it.replace('${min.version}', minVersion) }
+            filter { it.replace('${resource.id}', resourceId) }
             filter { it.replace('${plugin.id}', myPluginId.get()) }
             filter { it.replace('${build.timestamp}', project.buildTimestamp) }
             filter { it.replace('${plugin.name}', myPluginName.get()) }
@@ -210,5 +227,20 @@ abstract class PackagePlugin extends DefaultTask {
 
     private static String relativizePath(File file, Path rootPath) {
         rootPath.relativize(file.toPath()).toString()
+    }
+
+    private String resourceManagerId() {
+        def configured = project.findProperty('resourceManagerId')?.toString()?.trim()
+        if (configured) {
+            if (!(configured ==~ /\d+/)) {
+                throw new GradleException("resourceManagerId must be an integer, got '$configured'")
+            }
+            return configured
+        }
+        def pluginId = myPluginId.get()
+        if (pluginId ==~ /\d+/) {
+            return pluginId
+        }
+        throw new GradleException("Set resourceManagerId to an integer. plugin id '$pluginId' is not a Resource Manager id.")
     }
 }

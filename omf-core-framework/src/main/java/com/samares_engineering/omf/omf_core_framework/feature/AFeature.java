@@ -1,5 +1,5 @@
 /*******************************************************************************
- * @copyright Copyright (c) 2022-2023 Samares-Engineering
+ * @copyright Copyright (c) 2022-2026 Quentin Cespédès
  * @Licence: EPL 2.0
  * @Author: Quentin Cespédès, Clément Mezerette, Hugo Stinson
  * @since 0.0.0
@@ -14,9 +14,9 @@ import com.samares_engineering.omf.omf_core_framework.feature.registrables.actio
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.hooks.base.Hook;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.liveactions.liveaction_engine.LiveActionEngine;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.Option;
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.simulationsignal.engine.SimulationSignalEngine;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionImpl;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionKind;
-import com.samares_engineering.omf.omf_core_framework.plugin.OMFPlugin;
 import com.samares_engineering.omf.omf_core_framework.plugin.OMFPlugin;
 
 import java.util.ArrayList;
@@ -49,6 +49,7 @@ public abstract class AFeature implements OMFFeature {
     // Registrable items
     private final List<UIAction> mdActions = new ArrayList<>();
     private final List<LiveActionEngine> liveActions = new ArrayList<>();
+    private final List<SimulationSignalEngine> simulationSignalEngines = new ArrayList<>();
     private final List<Option> options = new ArrayList<>();
     private final List<Hook> hooksHolders = new ArrayList<>();
 
@@ -108,6 +109,13 @@ public abstract class AFeature implements OMFFeature {
         }
 
         try {
+            this.simulationSignalEngines.addAll(initSimulationSignalEngines());
+            simulationSignalEngines.forEach(this::initRegistrableItem);
+        } catch (Exception e) {
+            throw new FeatureRegisteringException("Error while instantiating simulation signal engines for feature " + name, e);
+        }
+
+        try {
             this.hooksHolders.addAll(initLifeCycleHooks());
             hooksHolders.forEach(this::initRegistrableItem);
         } catch (Exception e) {
@@ -158,6 +166,14 @@ public abstract class AFeature implements OMFFeature {
      * @return list of ILiveActionEngine to register
      */
     protected abstract List<LiveActionEngine> initLiveActions();
+
+    /**
+     * Define simulation signal response engines (listeners on CST execution). Default: none.
+     */
+    protected List<SimulationSignalEngine> initSimulationSignalEngines() {
+        return List.of();
+    }
+
     /**
      * Define all the project only live actions (LiveActionEngines) there, it will be automatically registered with the feature.
      *
@@ -272,6 +288,12 @@ public abstract class AFeature implements OMFFeature {
     public List<LiveActionEngine> getLiveActionEngines() {
         return liveActions;
     }
+
+    @Override
+    public List<SimulationSignalEngine> getSimulationSignalEngines() {
+        return simulationSignalEngines;
+    }
+
     @Override
     public List<UIAction> getUIActions() {
         return mdActions;

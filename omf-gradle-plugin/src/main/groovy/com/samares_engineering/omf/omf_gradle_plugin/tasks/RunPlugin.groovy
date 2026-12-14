@@ -8,7 +8,11 @@ import org.gradle.jvm.toolchain.JavaToolchainService
 abstract class RunPlugin extends JavaExec {
     RunPlugin() {
         classpath project.configurations.mdLibrary
-        workingDir "$project.buildDir/install"
+        def installDir = project.file("$project.buildDir/install")
+        workingDir installDir
+        // Absolute: the JVM resolves @argfiles from the process cwd, which is not the install dir
+        // when IntelliJ launches the task.
+        def vmOptions = '@' + new File(installDir, 'bin/vm.options').absolutePath.replace('\\', '/')
         mainClass = 'com.nomagic.magicdraw.Main'
         args 'DEVELOPER', '-verbose'
         javaLauncher.set(
@@ -32,7 +36,7 @@ abstract class RunPlugin extends JavaExec {
                 "-XX:-OmitStackTraceInFastThrow",
                 "--illegal-access=permit",
                 "-Dfile.encoding=UTF-8",
-                "@bin/vm.options",
+                vmOptions,
                 "-Djdk.util.zip.disableZip64ExtraFieldValidation=true",
                 "-Dmd.development=true",
                 "-Dmd.class.path=" + javaVersion,

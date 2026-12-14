@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'org.jetbrains.kotlin.jvm'
 }
 
 group omfPackage + '.' + mdVersionShort
@@ -18,7 +19,11 @@ repositories {
 
 dependencies {
     compileOnly project(":omf-magicdraw-dependencies")
-    compileOnly project(":omf-core-framework")
+    // api: every public feature exposes core types (SimpleFeature, UIAction, ...) in its signatures,
+    // so consumers of this jar need the core on their compile/runtime classpath transitively.
+    api project(":omf-core-framework")
+    // Kotlin classes live in this module (e.g. display): consumers of the jar need the stdlib at runtime.
+    api "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion"
     compileOnly project(":omf-test-framework")
 
     implementation 'org.eclipse.jetty:jetty-server:9.4.38.v20210224'
