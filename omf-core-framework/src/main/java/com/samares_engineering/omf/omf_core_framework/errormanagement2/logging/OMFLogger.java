@@ -42,7 +42,7 @@ public class OMFLogger {
     public static void logToUIConsole(OMFLog logMessage, OMFLogLevel logLevel) {
         if (logLevel.ordinal() >= getInstance().logLevel.ordinal()) { //if the log level is higher than the current log level
             logMessage.replaceNewLinesWithBreaks();
-            String formattedLog = logMessage.toHTMLFormat(logLevel, getInstance().plugin.getName());
+            String formattedLog = logMessage.toHTMLFormat(logLevel); // getPrefix already adds the plugin name
             Application.getInstance().getGUILog().addHyperlinkedText(formattedLog, logMessage.getLinkActionMapping());
         }
     }
@@ -81,7 +81,7 @@ public class OMFLogger {
     }
 
     public static void logToNotification(OMFLog logMessage, OMFLogLevel logLevel) {
-        String title = getPrefix(logLevel, getInstance().plugin.getName());
+        String title = getPrefix(logLevel); // getPrefix already adds the plugin name
         logToNotification(logMessage, logLevel, title);
     }
 

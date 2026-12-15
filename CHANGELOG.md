@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 ### Fixed
 - Example plugin: `com.nomagic.requirements` was required at version "2021x Refresh2", now `${md.version}`
+- Logs written without a feature (UI console and notifications) showed the plugin name twice, e.g. `[Error][MyPlugin][MyPlugin]`
 ### Removed
 
 ## [2.3.0] - 2026-06-30
