@@ -10,14 +10,19 @@ package com.samares_engineering.omf.omf_core_framework.feature.registrables.opti
 import com.nomagic.magicdraw.core.options.AbstractPropertyOptionsGroup;
 import com.nomagic.magicdraw.core.options.EnvironmentOptions;
 import com.nomagic.magicdraw.core.options.OptionsGroup;
+import com.nomagic.magicdraw.core.options.ProjectOptions;
 import com.nomagic.magicdraw.properties.Property;
 import com.nomagic.magicdraw.properties.PropertyResourceProvider;
 import com.samares_engineering.omf.omf_core_framework.feature.RegistrableFeatureItem;
 
-import java.beans.PropertyChangeListener;
 import java.util.List;
 
 public interface Option extends RegistrableFeatureItem {
+    /**
+     * Registers a listener now. For a project option it hears this option's changes in every open project
+     * (see {@code AOption.addListener}); no project needs to be open.
+     * @param listener the listener to register
+     */
     void addListener(AOptionListener listener);
 
     /**
@@ -27,18 +32,24 @@ public interface Option extends RegistrableFeatureItem {
     void addEnvironmentListener(EnvironmentOptions.EnvironmentChangeListener listener);
 
     /**
-     * register listener on Project options update (when user clicks on ok).
-     * @param listener the listener to register
+     * Project options: starts telling this option's listeners about its changes in that project.
+     * Called by the project options configurator for each project; does nothing for an environment option.
+     * @param projectOptions the project's options
      */
-    void addProjectListener(PropertyChangeListener listener);
+    void watchProject(ProjectOptions projectOptions);
+
+    /**
+     * Project options: takes the value loaded from the project file as the reference, so that loading is not
+     * reported as a change. Called by the project options configurator after a project's options are loaded.
+     * @param projectOptions the project's options
+     */
+    void resyncProject(ProjectOptions projectOptions);
 
     void removeListener(AOptionListener listener);
     void removeEnvironmentListener(EnvironmentOptions.EnvironmentChangeListener listener);
-    void removeProjectListener(PropertyChangeListener listener);
 
     /**
-     * BETA
-     * register Generic Listener for both project and environment
+     * Registers a listener when the option is registered, for both project and environment options.
      * @param listener the listener to register
      */
     void addListenerToRegister(AOptionListener listener);

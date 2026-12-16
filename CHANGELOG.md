@@ -10,8 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Gradle plugin: `${md.version}` token in plugin.xml, filled with the MagicDraw version (the `mdVersion` property, else `mdVersionShort` with spaces for underscores, e.g. "2026x"). Use it for the version of a required MagicDraw plugin such as `com.nomagic.requirements`, so it follows the MagicDraw version instead of going stale
 - foojay toolchain resolver: Gradle downloads the `jvmVersion` JDK when it is not installed
 - `.gitattributes` keeping shell scripts LF and Windows scripts CRLF, so they run on Linux CI
+- Agent desktop (`compose.yaml`, `docker/`, `QA/`): the example plugin's MagicDraw in a Linux desktop container, driven by `QA/scripts/qa`, for checking framework behaviour in the real UI
+- Example test plugin: `FrameworkFixesBatch`, and `-PtestBatches=<simple class names>` on `runTests`/`runTestsNoLog`/`debugTests` to run only some batches
 ### Changed
+- **BREAKING**: a listener on a *project* option (`addListener`, `addListenerToRegister`) now hears only that option, once per change of its value, in every open project; the event's source is that project's `ProjectOptions` and its property name the option id. `Option.addProjectListener`/`removeProjectListener` are removed (they hung a listener on whichever project was active)
+- `Option.removeListener`, `removeAllListeners` and `unregister` now remove the listeners: `getRegisteredListener()` was never filled
 ### Fixed
+- `@MDAction(keyStroke = ["ctrl", "shift", "F11"])` gave no shortcut, silently: the elements were joined with "->". They are now joined with spaces, so the split and one-string forms are the same shortcut; a declaration Swing cannot read is reported on the system console
+- `StateAction` checkboxes showed the state of the selection taken when the action last ran, not of the current one; the diagram and menu variants also mixed up their browser/diagram/menu state checks
+- Registering a listener on a project option while no project was open (MagicDraw start-up, where features register) threw an NPE and the whole plugin failed to load
+- A notification raised before MagicDraw's main window exists (a warning from a plugin's init, or from a menu `StateAction`'s `checkState`) threw an NPE that stopped MagicDraw's start-up. It now goes to the system console and is shown once the window exists
+- 0-DEV-2026 did not build: the MCP server, merge, display, copy-id and reverse-item-flow code used a non-generic `AUIAction`, and `omf-example-plugin` was configured before the projects whose publications it reads
 - Example plugin: `com.nomagic.requirements` was required at version "2021x Refresh2", now `${md.version}`
 - Logs written without a feature (UI console and notifications) showed the plugin name twice, e.g. `[Error][MyPlugin][MyPlugin]`
 ### Removed

@@ -11,17 +11,17 @@ import com.samares_engineering.omf.omf_core_framework.feature.registrables.actio
 /**
  * Demonstrates: keyboard shortcut registration via the keyStroke field of @MDAction.
  *
- * Format: pass ALL modifiers and the key as a SINGLE string element, space-separated.
- * AUIAction joins the array elements with "->" before calling KeyStroke.getKeyStroke(String),
- * so multi-element arrays never work — the "->" separator is invalid for that API.
+ * Format: KeyStroke.getKeyStroke(String) syntax, modifiers then the key (a KeyEvent.VK_ name without
+ * its prefix). AUIAction joins the array elements with spaces, so both forms below are the same shortcut:
  *
- * Examples:
- *   keyStroke = ["ctrl shift F11"]   → Ctrl+Shift+F11  ✓
- *   keyStroke = ["ctrl A"]           → Ctrl+A           ✓
- *   keyStroke = ["alt F4"]           → Alt+F4  (be careful — closes MagicDraw window)
- *   keyStroke = []                   → no shortcut (default)
+ *   keyStroke = ["ctrl", "shift", "F11"]  → Ctrl+Shift+F11  (this action)
+ *   keyStroke = ["ctrl shift F11"]        → Ctrl+Shift+F11
+ *   keyStroke = ["ctrl A"]                → Ctrl+A
+ *   keyStroke = ["alt F4"]                → Alt+F4  (be careful — closes MagicDraw window)
+ *   keyStroke = []                        → no shortcut (default)
  *
- *   WRONG: keyStroke = ["ctrl", "shift", "F11"]  → "ctrl->shift->F11" → KeyStroke returns null
+ * A declaration Swing cannot read (["ctrl", "shft", "F11"]) gives no shortcut and a warning on the
+ * system console.
  *
  * The shortcut is registered on all three NMAction instances (browser, diagram, menu) because
  * AUIAction creates each with the same KeyStroke from the annotation.
@@ -38,7 +38,7 @@ import com.samares_engineering.omf.omf_core_framework.feature.registrables.actio
 @MDAction(
     actionName = "Showcase: Keyboard Shortcut (Ctrl+Shift+F11)",
     category = "OMFShowcase",
-    keyStroke = ["ctrl shift F11"]
+    keyStroke = ["ctrl", "shift", "F11"]
 )
 class ShowcaseKeyboardShortcutAction : ElementUIAction() {
 

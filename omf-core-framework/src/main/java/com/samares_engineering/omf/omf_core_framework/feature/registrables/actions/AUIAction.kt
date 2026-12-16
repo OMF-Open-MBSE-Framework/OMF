@@ -19,6 +19,7 @@ import com.nomagic.magicdraw.uml.symbols.DiagramPresentationElement
 import com.samares_engineering.omf.omf_core_framework.errormanagement2.OMFBarrierExecutor
 import com.samares_engineering.omf.omf_core_framework.errormanagement2.OMFExceptionModifier
 import com.samares_engineering.omf.omf_core_framework.errormanagement2.exceptions.OMFCriticalException
+import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.SysoutColorPrinter
 import com.samares_engineering.omf.omf_core_framework.errors.LegacyErrorHandler
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.general.DevelopmentException
 import com.samares_engineering.omf.omf_core_framework.feature.OMFAutomationManager
@@ -30,6 +31,7 @@ import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils
 import java.awt.event.ActionEvent
 import java.util.*
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
 import java.util.stream.Stream
 import javax.swing.KeyStroke
@@ -402,16 +404,26 @@ abstract class AUIAction<E : BaseElement, P> protected constructor(
         ).category
     }
 
+    /**
+     * The shortcut declared by `@MDAction(keyStroke = ...)`, or `null` when none is declared.
+     * See [parseKeyStroke] for the accepted forms; a declaration Swing cannot read gives `null`
+     * and a warning on the system console, once per action class.
+     */
     val keyStroke: KeyStroke?
-        get() = KeyStroke.getKeyStroke(
-            java.lang.String.join(
-                "->", Arrays.asList(
-                    *javaClass.getAnnotation(
-                        com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.MDAction::class.java
-                    ).keyStroke
+        get() {
+            val declared = javaClass.getAnnotation(
+                com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.MDAction::class.java
+            )?.keyStroke ?: return null
+            val parsed = parseKeyStroke(declared)
+            if (parsed == null && declared.any { it.isNotBlank() } && warnedKeyStrokes.add(javaClass.name)) {
+                SysoutColorPrinter.warn(
+                    "[OMF] ${javaClass.name}: @MDAction keyStroke ${declared.contentToString()} is not a valid " +
+                            "shortcut (KeyStroke.getKeyStroke(\"${declared.joinToString(" ")}\") returned null), " +
+                            "the action has none."
                 )
-            )
-        )
+            }
+            return parsed
+        }
 
     override fun isBrowserAction(): Boolean {
         return javaClass.getAnnotation(
@@ -494,5 +506,24 @@ abstract class AUIAction<E : BaseElement, P> protected constructor(
 
     fun setMenuAction(menuAction: NMAction?) {
         this.menuNMAction = menuAction
+    }
+
+    companion object {
+        /** Action classes whose invalid keyStroke was already reported: the getter runs once per context. */
+        private val warnedKeyStrokes: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * Reads an `@MDAction.keyStroke` declaration. The elements are joined with spaces, so the
+         * one-string form `["ctrl shift F11"]` and the split form `["ctrl", "shift", "F11"]` give the same
+         * shortcut. The result is in [KeyStroke.getKeyStroke]'s syntax: modifiers (`shift`, `ctrl` or
+         * `control`, `meta`, `alt`, `altGraph`) then a `KeyEvent.VK_` name without its prefix (`F11`, `A`,
+         * `DELETE`). Returns `null` for an empty declaration or one Swing cannot read.
+         */
+        @JvmStatic
+        fun parseKeyStroke(declared: Array<out String>): KeyStroke? {
+            val text = declared.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+            if (text.isEmpty()) return null
+            return KeyStroke.getKeyStroke(text)
+        }
     }
 }

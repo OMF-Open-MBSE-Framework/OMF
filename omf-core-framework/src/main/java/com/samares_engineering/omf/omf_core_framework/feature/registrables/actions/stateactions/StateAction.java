@@ -48,6 +48,9 @@ public abstract class StateAction extends AUIAction<Element, PresentationElement
     @Override
     protected void initTreeActions() {
 
+        // State and availability read the live selection (getSelected...Elements()), never the
+        // getBrowserSelectedElements()/getDiagramSelectedElements() snapshot, which init() only takes when
+        // the action runs: a checkbox would show the state of what was selected at the last run.
         browserAction = new StateBrowserAction("", getName(), getKeyStroke(), null) {
             @Override
             public void actionPerformed(@CheckForNull ActionEvent actionEvent) {
@@ -67,13 +70,14 @@ public abstract class StateAction extends AUIAction<Element, PresentationElement
                     setEnabled(false);
                     return;
                 }
-                setState(checkBrowserState(getBrowserSelectedElements()));
+                setState(checkBrowserState(getSelectedBrowserElements()));
                 setEnabled(checkBrowserAvailability());
             }
 
             @Override
             public boolean getState() {
-                return checkBrowserState(getBrowserSelectedElements());
+                if (OMFUtils.isProjectVoid()) return false;
+                return checkBrowserState(getSelectedBrowserElements());
             }
         };
         setBrowserAction(browserAction);
@@ -115,13 +119,14 @@ public abstract class StateAction extends AUIAction<Element, PresentationElement
                     setEnabled(false);
                     return;
                 }
-                setState(checkBrowserState(getDiagramSelectedElements()));
+                setState(checkDiagramState(getSelectedDiagramElements()));
                 setEnabled(checkDiagramAvailability());
             }
 
             @Override
             public boolean getState() {
-                return checkMenuState(getDiagramSelectedElements());
+                if (OMFUtils.isProjectVoid() || OMFUtils.getProject().getActiveDiagram() == null) return false;
+                return checkDiagramState(getSelectedDiagramElements());
             }
         };
 
@@ -145,13 +150,13 @@ public abstract class StateAction extends AUIAction<Element, PresentationElement
             @Override
             public void updateState() {
                 super.updateState();
-                setState(checkBrowserState(getBrowserSelectedElements()));
+                setState(checkMenuState(getSelectedBrowserElements()));
                 setEnabled(checkMenuAvailability());
             }
 
             @Override
             public boolean getState() {
-                return checkDiagramState(getBrowserSelectedElements());
+                return checkMenuState(getSelectedBrowserElements());
             }
         };
 

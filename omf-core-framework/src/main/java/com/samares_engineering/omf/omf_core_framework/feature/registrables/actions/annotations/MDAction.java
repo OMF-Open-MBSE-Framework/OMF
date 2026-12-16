@@ -16,6 +16,12 @@ import java.lang.annotation.Target;
 @Target(value = {ElementType.TYPE})
 public @interface MDAction {
     String actionName();
+    /**
+     * The action's shortcut, in {@link javax.swing.KeyStroke#getKeyStroke(String)} syntax: modifiers then a
+     * {@code KeyEvent.VK_} name without its prefix. The elements are joined with spaces, so
+     * {@code {"ctrl shift F11"}} and {@code {"ctrl", "shift", "F11"}} are the same shortcut. Empty: no shortcut.
+     * A declaration Swing cannot read gives no shortcut and a warning on the system console.
+     */
     String[] keyStroke() default {};
     String category();
 

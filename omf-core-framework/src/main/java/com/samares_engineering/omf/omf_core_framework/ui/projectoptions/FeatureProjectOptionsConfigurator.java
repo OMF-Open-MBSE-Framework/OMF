@@ -11,8 +11,8 @@ import com.nomagic.magicdraw.core.options.ProjectOptionsConfigurator;
 import com.nomagic.magicdraw.properties.Property;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.Option;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class FeatureProjectOptionsConfigurator implements ProjectOptionsConfigurator {
 
@@ -31,16 +31,22 @@ public class FeatureProjectOptionsConfigurator implements ProjectOptionsConfigur
     }
 
     public FeatureProjectOptionsConfigurator(){
-        options = new ArrayList<>();
+        options = new CopyOnWriteArrayList<>();
     }
     public FeatureProjectOptionsConfigurator(String categoryName){
-        options = new ArrayList<>();
+        options = new CopyOnWriteArrayList<>();
         this.projectOptionMainCategory = categoryName;
     }
     
+    /**
+     * Called by MagicDraw for each project, new or opened: adds the options and hangs their listeners on it.
+     */
     @Override
     public void configure(ProjectOptions projectOptions) {
-        options.forEach(opt -> createIfAbsent(opt, projectOptions));
+        options.forEach(opt -> {
+            createIfAbsent(opt, projectOptions);
+            opt.watchProject(projectOptions);
+        });
     }
 
     private void createIfAbsent(Option opt, ProjectOptions projectOptions) {
@@ -49,9 +55,13 @@ public class FeatureProjectOptionsConfigurator implements ProjectOptionsConfigur
 
     }
 
+    /**
+     * Called by MagicDraw once a project's stored options are loaded: their values become the reference the
+     * listeners compare with, so that loading is not reported as a change.
+     */
     @Override
     public void afterLoad(ProjectOptions projectOptions) {
-
+        options.forEach(opt -> opt.resyncProject(projectOptions));
     }
 
     public void addOption(Option projectOption){

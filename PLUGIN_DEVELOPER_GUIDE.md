@@ -366,12 +366,24 @@ Read the current value at any time:
 val port = myOptionsHelper.serverPort.property.value
 ```
 
-React to changes with a listener:
+React to changes with a listener, added before the option is registered (no project needs to be open):
 ```kotlin
-myOptionsHelper.serverPort.addListener { property ->
-    restartServer(property.value)
-}
+myOptionsHelper.serverPort.addListenerToRegister(object : AOptionListener() {
+    // Environment option: called on OK in Options > Environment, for any environment option (not filtered).
+    override fun updateByEnvironmentProperties(changed: List<Property>) {
+        restartServer(myOptionsHelper.serverPort.property.value)
+    }
+})
+
+myOptionsHelper.autoSync.addListenerToRegister(object : AOptionListener() {
+    // Project option: called once per change of this option, in whichever open project it changed.
+    override fun propertyChange(evt: PropertyChangeEvent) {
+        val project = (evt.source as ProjectOptions).project
+        if (evt.newValue == true) syncNow(project)
+    }
+})
 ```
+Only a change made through the Options dialog notifies listeners: setting `property.value` from code notifies nobody.
 
 Use `OptionKind.Project` for settings that are per-project (stored in the `.mdzip` file) and `OptionKind.Environment` for settings that are per-user/machine (stored in MagicDraw's environment options).
 

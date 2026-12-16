@@ -302,7 +302,11 @@ Feature.initOptions() → List<Option>
       → if Project: registers with MD's ProjectOptions
 ```
 
-Listening to changes: `Option.addListener()` / `addEnvironmentListener()` / `addProjectListener()`.
+Listening to changes: `Option.addListenerToRegister()` (before registration) or `Option.addListener()`, with an
+`AOptionListener`. An environment option's listener hears every environment change (`updateByEnvironmentProperties`).
+A project option's listener hears only that option, in every open project (`propertyChange`): `AOption` hangs a
+`ProjectOptionWatcher` on each project's `ProjectOptions`, from `FeatureProjectOptionsConfigurator.configure` (and,
+at registration, on the projects already open), and forwards a change only when the option's value differs.
 
 ---
 

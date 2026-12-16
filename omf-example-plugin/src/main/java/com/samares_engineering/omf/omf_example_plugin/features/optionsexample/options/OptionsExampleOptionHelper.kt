@@ -6,15 +6,19 @@ import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Class
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.NamedElement
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Package
+import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.OMFLogger2
+import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.log.OMFLog
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.core.FeatureRegisteringException
 import com.samares_engineering.omf.omf_core_framework.feature.EnvOptionsHelper
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.AOptionListener
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.Option
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionImpl
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionKind
 import com.samares_engineering.omf.omf_core_framework.utils.options.OptionsHelper
 import java.awt.Color
 import java.awt.Font
+import java.beans.PropertyChangeEvent
 
 /**
  * Demonstrates every publicly available MagicDraw property type as both an
@@ -92,8 +96,11 @@ class OptionsExampleOptionHelper(feature: OMFFeature?) : EnvOptionsHelper(featur
         get() {
             val g = group
             return listOf(
-                // Boolean
-                OptionImpl(BooleanProperty(PROJ_BOOLEAN, false), PROJ_GROUP, g, OptionKind.Project),
+                // Boolean, with a listener: registered at start-up, before any project is open, it hears this
+                // option's changes in every project (Options > Project), and no other option's.
+                OptionImpl(BooleanProperty(PROJ_BOOLEAN, false), PROJ_GROUP, g, OptionKind.Project).also {
+                    it.addListenerToRegister(ProjectBooleanListener())
+                },
 
                 // String (multiline)
                 OptionImpl(StringProperty(PROJ_STRING, "", true), PROJ_GROUP, g, OptionKind.Project),
@@ -135,6 +142,20 @@ class OptionsExampleOptionHelper(feature: OMFFeature?) : EnvOptionsHelper(featur
         }
 
     val allOptions: List<Option> get() = envOptions + projectOptions
+
+    /** Reports each change of [PROJ_BOOLEAN], naming the project it was made in. */
+    private class ProjectBooleanListener : AOptionListener() {
+        override fun propertyChange(evt: PropertyChangeEvent) {
+            val projectName = (evt.source as? ProjectOptions)?.project?.name ?: "?"
+            OMFLogger2.toAll().log(
+                OMFLog()
+                    .bold(PROJ_BOOLEAN)
+                    .text(" is now ")
+                    .bold(evt.newValue.toString())
+                    .text(" in project $projectName (was ${evt.oldValue})")
+            )
+        }
+    }
 
     // -------------------------------------------------------------------------
     // Environment option accessors

@@ -19,6 +19,7 @@ import com.samares_engineering.omf.omf_core_framework.plugin.AOMFPlugin;
 import com.samares_engineering.omf.omf_core_framework.ui.environmentoptions.OMFPropertyOptionsGroup;
 import com.samares_engineering.omf.omf_core_framework.ui.projectoptions.FeatureProjectOptionsConfigurator;
 import com.samares_engineering.omf.omf_example_plugin.test.feature.FeatureCopyID;
+import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.FrameworkFixesBatch;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.LocalAPIBatch;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.LocalBatch;
 import com.samares_engineering.omf.omf_example_plugin.test.suites.batches.TWCBatch;
@@ -31,6 +32,7 @@ import com.samares_engineering.omf.omf_test_framework.templates.batches.ATestBat
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class OMFExampleTestPlugin extends AOMFTestPlugin {
 
@@ -38,8 +40,20 @@ public class OMFExampleTestPlugin extends AOMFTestPlugin {
     public static final List<Class<? extends ATestBatch>> TEST_BATCHES = Arrays.asList(
             TWCBatch.class,
             LocalAPIBatch.class,
-            LocalBatch.class
+            LocalBatch.class,
+            FrameworkFixesBatch.class
     );
+
+    /**
+     * The batches to run: all of {@link #TEST_BATCHES}, or those whose simple class name is listed, comma-separated,
+     * in the omf.test.batches system property (gradlew runTests -PtestBatches=FrameworkFixesBatch).
+     */
+    static List<Class<? extends ATestBatch>> selectedBatches() {
+        String wanted = System.getProperty("omf.test.batches", "").trim();
+        if (wanted.isEmpty()) return TEST_BATCHES;
+        List<String> names = Arrays.stream(wanted.split(",")).map(String::trim).collect(Collectors.toList());
+        return TEST_BATCHES.stream().filter(batch -> names.contains(batch.getSimpleName())).collect(Collectors.toList());
+    }
 
     @Override
     public void onPluginInit() {
@@ -47,7 +61,7 @@ public class OMFExampleTestPlugin extends AOMFTestPlugin {
         System.setProperty("tests.resources", "plugins/com.samares_engineering.omf.omf_example_plugin.test/projects");
 
         if (Objects.equals(System.getProperty("test"), "true")) {
-            CommandLineActionManager.getInstance().addAction(new BatchLauncher(TEST_BATCHES));
+            CommandLineActionManager.getInstance().addAction(new BatchLauncher(selectedBatches()));
         } else if (Objects.equals(System.getProperty("test"), "false")) {
             String serverAddress = System.getProperty("serverIp");
             String serverUser = System.getProperty("userName");

@@ -163,6 +163,15 @@ runTestsNoLog.finalizedBy 'junitHtmlReport'
 runTests.finalizedBy 'junitHtmlReport'
 debugTests.finalizedBy 'junitHtmlReport'
 
+// -PtestBatches=FrameworkFixesBatch,LocalBatch runs only these batches (simple class names, see OMFExampleTestPlugin).
+[runTests, runTestsNoLog, debugTests].each { task ->
+    task.configure {
+        if (project.hasProperty('testBatches')) {
+            jvmArgs "-Domf.test.batches=${project.property('testBatches')}"
+        }
+    }
+}
+
 ext.setDefaultPomValues = { pom ->
     // Project url
     pom.url = "https://github.com/OMF-Open-MBSE-Framework/OMF"

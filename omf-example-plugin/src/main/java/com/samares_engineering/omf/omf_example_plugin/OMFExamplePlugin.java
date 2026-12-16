@@ -6,6 +6,7 @@
  ******************************************************************************/
 package com.samares_engineering.omf.omf_example_plugin;
 
+import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.OMFLogger;
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFBrowserConfigurator;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFDiagramConfigurator;
@@ -89,7 +90,11 @@ public class OMFExamplePlugin extends AOMFPlugin {
 
     @Override
     public void onPluginInit() {
-
+        // QA only (-Domf.example.warnAtStartup=true): a warning notification raised while MagicDraw starts, before
+        // its main window exists. OMF writes it to the system console and shows it once the window is up.
+        if (Boolean.getBoolean("omf.example.warnAtStartup")) {
+            OMFLogger.warnToNotification("Example plugin: warning raised during start-up, before the MagicDraw window existed.");
+        }
     }
 
     @Override

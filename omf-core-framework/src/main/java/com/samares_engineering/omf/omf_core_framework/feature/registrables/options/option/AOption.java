@@ -21,9 +21,14 @@ import com.samares_engineering.omf.omf_core_framework.ui.environmentoptions.OMFP
 import com.samares_engineering.omf.omf_core_framework.ui.projectoptions.FeatureProjectOptionsConfigurator;
 import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils;
 
+import com.nomagic.magicdraw.core.Project;
+
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Abstract class representing an OMF Option.<br>
@@ -43,8 +48,10 @@ public abstract class AOption implements Option {
     boolean isActivated;
     OptionKind kind;
 
-    private final List<AOptionListener> registeredListener = new ArrayList<>();
+    private final List<AOptionListener> registeredListener = new CopyOnWriteArrayList<>();
     private final List<AOptionListener> listenerToRegister = new ArrayList<>();
+    /** Project options only: one watcher per open project, dropped with the project's options. */
+    private final Map<ProjectOptions, ProjectOptionWatcher> projectWatchers = new WeakHashMap<>();
     private OMFFeature feature;
 
 
@@ -76,15 +83,24 @@ public abstract class AOption implements Option {
     }
     /**
      * Adds a listener to the option. The type of listener added depends on the kind of the option.
+     * <ul>
+     *     <li>Environment: {@link AOptionListener#updateByEnvironmentProperties}, for any environment option
+     *     change in MagicDraw (not filtered).</li>
+     *     <li>Project: {@link AOptionListener#propertyChange}, once per change of <b>this</b> option's value, in
+     *     any open project, opened before or after this call. The event's source is that project's
+     *     {@link ProjectOptions}, its property name this option's id (see {@link ProjectOptionWatcher}).
+     *     Needs no open project: safe at feature registration.</li>
+     * </ul>
      *
      * @param listener The listener to be added.
      */
     @Override
     public void addListener(AOptionListener listener){
+        if (registeredListener.contains(listener)) return;
+        registeredListener.add(listener);
         if(kind == OptionKind.Environment)
             addEnvironmentListener(listener);
-        if(kind == OptionKind.Project)
-            addProjectListener(listener);
+        // Project: the watchers read registeredListener on each change.
     }
 
     /**
@@ -97,12 +113,43 @@ public abstract class AOption implements Option {
     }
 
     /**
-     * Adds a property change listener to the project options.
+     * Starts telling this option's listeners about its changes in one project. Called for each project by
+     * {@link FeatureProjectOptionsConfigurator#configure}, and at registration for the projects already open.
+     * Does nothing if this project is already watched.
      *
-     * @param listener The property change listener to be added.
+     * @param projectOptions the project's options
      */
-    public void addProjectListener(PropertyChangeListener listener){
-            OMFUtils.getProject().getOptions().addPropertyChangeListener(listener);
+    @Override
+    public void watchProject(ProjectOptions projectOptions) {
+        if (kind != OptionKind.Project || projectOptions == null) return;
+        synchronized (projectWatchers) {
+            if (projectWatchers.containsKey(projectOptions)) return;
+            ProjectOptionWatcher watcher = new ProjectOptionWatcher(projectOptions, property.getID(), registeredListener);
+            projectWatchers.put(projectOptions, watcher);
+            projectOptions.addPropertyChangeListener(watcher);
+        }
+    }
+
+    /**
+     * Takes the option's value in this project as loaded from the project file, so that loading it is not
+     * reported as a change. Called by {@link FeatureProjectOptionsConfigurator#afterLoad}.
+     *
+     * @param projectOptions the project's options
+     */
+    @Override
+    public void resyncProject(ProjectOptions projectOptions) {
+        ProjectOptionWatcher watcher;
+        synchronized (projectWatchers) {
+            watcher = projectWatchers.get(projectOptions);
+        }
+        if (watcher != null) watcher.resync();
+    }
+
+    private void unwatchAllProjects() {
+        synchronized (projectWatchers) {
+            projectWatchers.forEach((projectOptions, watcher) -> projectOptions.removePropertyChangeListener(watcher));
+            projectWatchers.clear();
+        }
     }
 
     /**
@@ -112,10 +159,9 @@ public abstract class AOption implements Option {
      */
     @Override
     public void removeListener(AOptionListener listener){
+        registeredListener.remove(listener);
         if(kind == OptionKind.Environment)
             removeEnvironmentListener(listener);
-        if(kind == OptionKind.Project)
-            removeProjectListener(listener);
     }
 
     /**
@@ -127,22 +173,13 @@ public abstract class AOption implements Option {
         Application.getInstance().getEnvironmentOptions().removeEnvironmentChangeListener(listener);
     }
 
-    /**
-     * Removes a property change listener from the project options.
-     *
-     * @param listener The property change listener to be removed.
-     */
-    public void removeProjectListener(PropertyChangeListener listener){
-        OMFUtils.getProject().getOptions().removePropertyChangeListener(listener);
-    }
 
     /**
      * Removes all listeners from the option and clears the list of registered listeners.
      */
     @Override
     public void removeAllListeners(){
-        registeredListener.forEach(this::removeListener);
-        registeredListener.clear();
+        List.copyOf(registeredListener).forEach(this::removeListener);
     }
 
     /**
@@ -258,6 +295,10 @@ public abstract class AOption implements Option {
             OMFUtils.getProject().getOptions().addProperty(ProjectOptions.PROJECT_GENERAL_PROPERTIES, property);
         FeatureProjectOptionsConfigurator.getInstance().addOption(this);
         listenerToRegister.forEach(this::addListener);
+        // Projects opened later are watched from FeatureProjectOptionsConfigurator.configure.
+        for (Project project : Application.getInstance().getProjectsManager().getProjects()) {
+            watchProject(project.getOptions());
+        }
     }
 
     /**
@@ -311,10 +352,14 @@ public abstract class AOption implements Option {
      */
     @Override
     public void unregister(){
+        if (kind == OptionKind.Project) {
+            FeatureProjectOptionsConfigurator.getInstance().removeOption(this);
+            unwatchAllProjects();
+        }
+        List.copyOf(registeredListener).forEach(this::removeListener);
         if(optionCategory == null)
             return;
         optionCategory.removeProperty(property.getName());
-        registeredListener.forEach(this::removeListener);
     }
 
     /**
