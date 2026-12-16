@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+"""Shows a red dot for 2 s at x y on the desktop, so that a person watching sees where the agent clicked.
+
+Usage: md-mark <x> <y>. mdctl click runs it after the click, so the dot never takes the click.
+"""
+import sys
+import tkinter
+
+# Small enough to hide nothing around the click; the window is square, so the dot is a red square.
+SIZE = 10
+SECONDS = 2
+
+x = int(sys.argv[1])
+y = int(sys.argv[2])
+
+root = tkinter.Tk()
+# No frame, no taskbar entry, not managed by the window manager: mdctl does not list it as a dialog.
+root.overrideredirect(True)
+root.attributes("-topmost", True)
+# Just below and right of the click, never on it: on the spot, it would take the next click there.
+root.geometry(f"{SIZE}x{SIZE}+{x + 4}+{y + 4}")
+canvas = tkinter.Canvas(root, width=SIZE, height=SIZE, highlightthickness=0, background="red")
+canvas.pack()
+root.after(SECONDS * 1000, root.destroy)
+root.mainloop()

@@ -1,0 +1,326 @@
+#!/bin/sh
+# QA helper for the MagicDraw agent desktop (QA/README.md; the magicdraw-agent-desktop skill of
+# omf-secret-skills has the details). Run it from anywhere inside a worktree, on the host:
+# QA/scripts/qa <command>. It wraps docker compose + mdctl + xdotool; every coordinate assumes the
+# container's fixed 1280x800 screen. Ported from the template plugin's QA/scripts/qa.
+#
+# Exit codes follow mdctl: 0 done, 1 failed, 3 a window needs a decision (see the screenshot named).
+set -eu
+
+# Git Bash on Windows rewrites arguments that look like paths (/wt/sandbox/...): do not.
+export MSYS_NO_PATHCONV=1
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+SHOTS=build/md-session
+# The sandbox project `qa open` opens by default (sandbox/, mounted read-only at /wt/sandbox).
+DEFAULT_PROJECT="Sandbox project.mdzip"
+
+dc() { docker compose exec -T -u abc -e DISPLAY=:1 desktop "$@"; }
+mdctl() { docker compose exec -T -u abc desktop mdctl "$@"; }
+xdo() { dc xdotool "$@"; }
+titles() { dc wmctrl -l | sed -E 's/^[^ ]+ +[^ ]+ +[^ ]+ //'; }
+has_window() { titles | grep -q -x -F "$1"; }
+pause() { sleep "${1:-1}"; }
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: QA/scripts/qa <command>
+
+Session
+  up                     start the desktop and MagicDraw, answering the first-start dialogs
+  down                   stop MagicDraw, answering No To All to any save question
+  url                    print the webtop address to open in a browser
+  status                 mdctl status
+
+Project
+  open [file.mdzip]      open a sandbox project through File > Open (default: Sandbox project.mdzip);
+                         never for one already open: use switch
+  switch <file.mdzip> [path]
+                         make an open project the current one (File > Switch Projects); [path]
+                         picks between two copies: /wt/sandbox/ (qa open) or /wt/build (start-up)
+  discard                File > Close All Projects, answering No To All
+  reset [file.mdzip]     discard, then open: back to the committed sandbox state
+
+Look
+  shot <name>            screenshot -> build/md-session/<name>.png
+  notif [name]           scroll the Notification Window to its last message, then screenshot
+  ran [regex]            actions that ran (model sessions in md-run.log), oldest first
+  errors                 exceptions in md-run.log, start-up noise removed
+
+Act
+  menu <path>            open a menu item by path, e.g. "Options/Environment"
+  menus                  list the paths `menu` knows
+  ctx <x> <y> [name]     select the tree row at x,y, right-click it, screenshot the menu
+  pick <x> <y>           hover, nudge, then click a popup-menu item (a bare click is sometimes
+                         lost; for an action, confirm with qa ran)
+  clipboard              print the desktop clipboard, e.g. after the context menu's Copy Element ID
+EOF
+  exit 1
+}
+
+# --- menu map: "path|x|y", one hop per segment, on the 1280x800 screen. ---
+# MagicDraw's own entries, measured on 2026-11-23 (MagicDraw 2026x) and checked with the example plugin on
+# 2026-12-16; they hold while no plugin adds a menu left of Options. Measure new ones from a screenshot.
+MENU_MAP='
+File|22|62
+File/Close All Projects|80|211
+Options|247|62
+Options/Project|246|85
+Options/Environment|262|148
+'
+
+coords() {
+  printf '%s\n' "$MENU_MAP" | awk -F'|' -v p="$1" '$1 == p { print $2, $3; found=1 } END { exit !found }'
+}
+
+cmd_menu() {
+  [ $# -eq 1 ] || usage
+  path=$1
+  prefix=""
+  rest=$path
+  depth=0
+  last_x="" last_y=""
+  focus_main
+  while :; do
+    seg=${rest%%/*}
+    if [ -z "$prefix" ]; then prefix=$seg; else prefix="$prefix/$seg"; fi
+    xy=$(coords "$prefix") || { echo "Unknown menu path: $prefix (see: qa menus)" >&2; exit 1; }
+    set -- $xy
+    if [ "$depth" = 0 ]; then
+      mdctl click "$1" "$2" > /dev/null
+    elif [ "$depth" = 1 ]; then
+      # Down from the menu bar first: sliding along the bar would open the neighbouring menu.
+      xdo mousemove "$last_x" "$2"
+      xdo mousemove "$1" "$2"
+    else
+      # Across from the submenu's parent row first: a diagonal move can cross a sibling and close it.
+      xdo mousemove "$1" "$last_y"
+      xdo mousemove "$1" "$2"
+    fi
+    pause 1
+    depth=$((depth + 1))
+    last_x=$1 last_y=$2
+    [ "$rest" = "$seg" ] && break
+    rest=${rest#*/}
+  done
+  # The last segment: hovering is not enough, click it (a submenu parent just stays open).
+  # A one-segment path ("File") was clicked open above; a second click would close it again.
+  [ "$depth" -gt 1 ] && xdo click 1
+  pause 2
+  echo "Clicked $path"
+  mdctl status | sed -n '/^Windows:/,$p' | grep -v -E 'xfce4-panel|Desktop|JidePopup|^Windows:' || true
+}
+
+focus_main() { dc wmctrl -a 'CATIA | ' 2> /dev/null || true; }
+
+# Clicks a button of a dialog given as a fraction of its width and a y offset from its top.
+# Equal-width button rows (MagicDraw's Question dialog) keep their fractions when the text changes.
+click_in_window() {
+  title=$1 fx=$2 dy=$3
+  geom=$(dc sh -c "xdotool search --name '^$title\$' | head -1 | xargs -r xdotool getwindowgeometry --shell") || return 1
+  [ -n "$geom" ] || return 1
+  X=$(printf '%s\n' "$geom" | sed -n 's/^X=//p'); Y=$(printf '%s\n' "$geom" | sed -n 's/^Y=//p')
+  W=$(printf '%s\n' "$geom" | sed -n 's/^WIDTH=//p')
+  dc wmctrl -a "$title" || true
+  pause 1
+  mdctl click "$(awk -v x="$X" -v w="$W" -v f="$fx" 'BEGIN { printf "%d", x + w * f }')" $((Y + dy)) > /dev/null
+}
+
+# "Save Project X?" — Yes | Yes To All | No | No To All | Cancel: No To All is the 4th of 5.
+answer_no_to_all() { click_in_window Question 0.7 80; }
+
+# The image is built from lscr.io/linuxserver/webtop, which has answered 503 for a whole session
+# (2026-11-24). Any worktree's image is the same build: reuse the newest one rather than fail.
+ensure_image() {
+  image=$(docker compose config --images)
+  docker image inspect "$image" > /dev/null 2>&1 && return 0
+  docker compose build && return 0
+  other=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E -e '-desktop:latest$' | head -1)
+  [ -n "$other" ] || { echo "The image build failed and no other *-desktop image exists." >&2; return 1; }
+  echo "Build failed: reusing $other as $image (docker/ unchanged since? check git log docker)." >&2
+  docker tag "$other" "$image:latest"
+}
+
+cmd_up() {
+  ensure_image
+  docker compose up -d --wait
+  echo "Desktop: $(cmd_url)"
+  tries=0
+  while :; do
+    set +e; out=$(mdctl start 2>&1); code=$?; set -e
+    printf '%s\n' "$out"
+    [ $code -eq 0 ] && return 0
+    [ $code -ne 3 ] && return $code
+    tries=$((tries + 1)); [ $tries -gt 6 ] && { echo "Still stopped on a dialog after $tries answers." >&2; return 3; }
+    if has_window 'Import Configuration'; then
+      # Import (offers /config/.magic.cyber.systems.engineer/2026x, where the licence seed is).
+      dc wmctrl -a 'Import Configuration'; pause 1; mdctl click 933 519 > /dev/null
+    elif has_window 'Usage Analytics'; then
+      dc wmctrl -a 'Usage Analytics'; pause 1; mdctl click 846 487 > /dev/null
+    elif has_window 'Message'; then
+      # First start: "The following plugins are incompatible: Development Tools 2024x Refresh2" (the devtools
+      # zip the example plugin installs). OK, the only button, measured 2026-12-16.
+      dc wmctrl -a 'Message'; pause 1; mdctl click 924 457 > /dev/null
+    elif [ "${unknown:-0}" -eq 0 ]; then
+      # The splash screen can be taken for a dialog while MagicDraw starts: look once more.
+      unknown=1; pause 5; continue
+    else
+      echo "Not a known start-up dialog: answer it (screenshot above), then run qa up again." >&2
+      return 3
+    fi
+    pause 3
+  done
+}
+
+cmd_down() {
+  tries=0
+  while :; do
+    set +e; out=$(mdctl stop 2>&1); code=$?; set -e
+    printf '%s\n' "$out"
+    [ $code -ne 3 ] && return $code
+    tries=$((tries + 1)); [ $tries -gt 3 ] && return 3
+    if has_window Question; then answer_no_to_all; pause 2
+    else echo "Not a save question: answer it, then run qa down again." >&2; return 3; fi
+  done
+}
+
+cmd_url() {
+  port=$(docker compose port desktop 3000 | sed 's/.*://')
+  echo "http://127.0.0.1:$port"
+}
+
+cmd_open() {
+  project=${1:-$DEFAULT_PROJECT}
+  [ -f "sandbox/$project" ] || { echo "No sandbox/$project" >&2; exit 1; }
+  # The example plugin has no test API to open a project: File > Open (Ctrl+O), type the path, Enter.
+  # A project already open from this path makes MagicDraw ask whether to close and reopen it.
+  focus_main
+  xdo key ctrl+o
+  tries=0
+  until has_window Open; do
+    tries=$((tries + 1)); [ $tries -gt 10 ] && { echo "The Open dialog did not appear." >&2; return 1; }
+    pause 1
+  done
+  # The File Name field, measured 2026-12-16 (the dialog opens centred, 660 px wide).
+  # Select what the field holds, and wait: the first typed character was lost right after the click once.
+  mdctl click 675 490 > /dev/null; pause 1
+  xdo key ctrl+a; pause 1
+  xdo type --delay 40 "/wt/sandbox/$project"; pause 1
+  xdo key Return
+  tries=0
+  while :; do
+    pause 2
+    if has_window Question; then
+      mdctl screenshot open-question > /dev/null
+      echo "MagicDraw asks whether to close and reopen $project: it is already open." >&2
+      echo "Answer No (keeps its unsaved changes; Yes reloads it from disk), then: qa switch $project" >&2
+      echo "Screenshot: $SHOTS/open-question.png" >&2
+      exit 3
+    fi
+    titles | grep -q -F " - $project [/wt/sandbox/]" && { echo "Opened $project"; return 0; }
+    tries=$((tries + 1)); [ $tries -gt 30 ] && { echo "$project is not open after 60 s: look at a screenshot." >&2; return 1; }
+  done
+}
+
+current_title() { titles | grep -E '^CATIA \| .* - ' | head -1; }
+
+# File > Switch Projects lists every open project in opening order, without paths. Try each entry
+# until the title bar names the wanted file. Rows measured 2026-11-24: Switch Projects at y 462,
+# its entries from y 462, 21 px apart.
+cmd_switch() {
+  [ $# -ge 1 ] || usage
+  want=$1 where=${2:-}
+  is_wanted() { case "$(current_title)" in *" - $want ["*"$where"*) return 0 ;; esac; return 1; }
+  is_wanted && { echo "Already current: $(current_title)"; return 0; }
+  i=0
+  while [ $i -lt 6 ]; do
+    focus_main
+    mdctl click 22 62 > /dev/null; pause 1
+    xdo mousemove 78 462; pause 1
+    y=$((462 + 21 * i))
+    xdo mousemove 300 462 mousemove 350 "$y"; pause 1
+    xdo click 1; pause 3
+    has_window Question && { echo "A question opened: look at a screenshot." >&2; mdctl screenshot switch-question; return 3; }
+    is_wanted && { echo "Current: $(current_title)"; return 0; }
+    xdo key Escape Escape
+    i=$((i + 1))
+  done
+  echo "$want${where:+ ($where)} is not among the open projects: qa open $want" >&2
+  return 1
+}
+
+cmd_discard() {
+  focus_main
+  # No project open: Close All Projects is disabled, nothing to do.
+  titles | grep -q -E '^CATIA \| .* - ' || { echo "No project open."; return 0; }
+  cmd_menu "File/Close All Projects" > /dev/null
+  pause 2
+  if has_window Question; then answer_no_to_all; pause 3; fi
+  if titles | grep -q -E '^CATIA \| .* - '; then
+    echo "A project is still open: look at a screenshot." >&2; mdctl screenshot discard-failed; return 1
+  fi
+  echo "All projects closed, nothing saved."
+}
+
+cmd_ctx() {
+  [ $# -ge 2 ] || usage
+  focus_main
+  mdctl click "$1" "$2" > /dev/null; pause 1
+  xdo mousemove "$1" "$2" click 3; pause 2
+  mdctl screenshot "${3:-ctx}"
+}
+
+cmd_pick() {
+  [ $# -eq 2 ] || usage
+  # A click right after the pointer arrives is sometimes lost (seen 2026-11-24 on a plugin action): hover,
+  # nudge so the item sees a second motion event, then click.
+  xdo mousemove "$1" "$2"; pause 1
+  xdo mousemove $(($1 + 5)) $(($2 + 1)); pause 1
+  xdo click 1; pause 1
+}
+
+# The pane keeps its scroll position: a new message lands below the visible area.
+cmd_notif() {
+  xdo mousemove 640 700 click --repeat 20 5
+  pause 1
+  mdctl screenshot "${1:-notif}"
+  echo "The Notification Window is the bottom pane; its Project tab holds the plugin messages."
+}
+
+
+cmd_ran() {
+  grep -o -E "^[0-9-]+ [0-9:,]+ .*Adding session '[^']*'" "$SHOTS/md-run.log" \
+    | sed -E "s/^([0-9-]+ [0-9:]+),[0-9]+ .*Adding session '(.*) -?[0-9]+'$/\1  \2/" \
+    | grep -E "${1:-.}" || true
+}
+
+cmd_errors() {
+  # Known noise on every start: i18n bundles, missing icons, and MagicDraw's own ImpliedRelation script.
+  grep -n -E 'Exception|ERROR' "$SHOTS/md-run.log" \
+    | grep -v -E 'i18n|NO ICON|ImpliedRelation|Binary script' || echo "No errors."
+}
+
+[ $# -ge 1 ] || usage
+command=$1; shift
+case "$command" in
+  up) cmd_up ;;
+  down) cmd_down ;;
+  url) cmd_url ;;
+  status) mdctl status ;;
+  open) cmd_open "$@" ;;
+  discard) cmd_discard ;;
+  reset) cmd_discard; cmd_open "$@" ;;
+  switch) cmd_switch "$@" ;;
+  shot) [ $# -eq 1 ] || usage; mdctl screenshot "$1" ;;
+  notif) cmd_notif "$@" ;;
+  ran) cmd_ran "$@" ;;
+  errors) cmd_errors ;;
+  menu) cmd_menu "$@" ;;
+  menus) printf '%s\n' "$MENU_MAP" | sed -n 's/|.*//p' ;;
+  ctx) cmd_ctx "$@" ;;
+  pick) cmd_pick "$@" ;;
+  clipboard) dc xclip -o -selection clipboard; echo ;;
+  *) usage ;;
+esac

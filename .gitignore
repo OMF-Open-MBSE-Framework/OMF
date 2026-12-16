@@ -13,3 +13,6 @@ out
 *.zip
 /jreleaser-secrets.yml
 jreleaser-secrets.yml
+
+# Per-machine paths for compose.yaml (see .env.example)
+.env

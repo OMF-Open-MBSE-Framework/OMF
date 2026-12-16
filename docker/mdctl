@@ -1,0 +1,276 @@
+#!/bin/sh
+# Drives this container's MagicDraw for an agent: start, stop, status, screenshot, reload.
+# Run it as the desktop user, from the host: docker compose exec -u abc desktop mdctl <command>
+# Start the container with docker compose up -d --wait, so that it has finished starting.
+# Exit codes: 0 done, 1 failed, 3 a dialog is open and needs a decision (see the screenshot it names).
+set -eu
+
+export DISPLAY="${DISPLAY:-:1}"
+LOG=/artifacts/md-run.log
+SHOTS=/artifacts
+JAVA_PATTERN='/opt/jbr/bin/java .*com.nomagic.magicdraw.Main'
+START_TIMEOUT=300
+STOP_TIMEOUT=120
+# A window still open this many seconds later waits for a decision; progress windows close sooner.
+SETTLE=5
+# The classes Gradle compiles on the host (mounted by compose.yaml; MD_CLASSES when they come from
+# several modules), and the time of the last reload.
+CLASSES="${MD_CLASSES:-/wt/build/classes}"
+RELOAD_MARK=/artifacts/.last-reload
+# MagicDraw's debugger port, which md-run opens.
+DEBUG_ADDRESS=localhost:5005
+
+usage() {
+  echo "Usage: mdctl start | stop | status | screenshot [name] | reload | click <x> <y>" >&2
+  exit 1
+}
+
+is_running() {
+  pgrep -f "$JAVA_PATTERN" > /dev/null
+}
+
+# Titles of the open windows, one per line (wmctrl -l prints: id, desktop, host, title).
+window_titles() {
+  wmctrl -l | sed -E 's/^[^ ]+ +[^ ]+ +[^ ]+ //'
+}
+
+# Windows that may wait for an answer: all but the desktop, MagicDraw's main window,
+# its splash screen (titled after the product) and its notification bubbles (JidePopup).
+dialogs() {
+  window_titles \
+    | grep -v -E '^(xfce4-panel|Desktop|JidePopup|Magic Cyber Systems Engineer|Magic Systems of Systems Architect)$' \
+    | grep -v -E '^CATIA \| ' \
+    || true
+}
+
+has_main_window() {
+  window_titles | grep -q -E '^CATIA \| '
+}
+
+# Saves a screenshot and prints where the host sees it.
+shoot() {
+  scrot -o "$SHOTS/$1"
+  echo "Screenshot: build/md-session/$1"
+}
+
+# Stops with code 3 when a window is still open $SETTLE seconds later: the agent reads the
+# screenshot and decides. Start-up windows such as "Java" or "Building Diagram" close by themselves.
+stop_on_dialog() {
+  if [ -z "$(dialogs)" ]; then
+    return 0
+  fi
+  sleep "$SETTLE"
+  open=$(dialogs)
+  if [ -n "$open" ]; then
+    echo "A dialog needs a decision: $open"
+    shoot "dialog-$(date +%H%M%S).png"
+    exit 3
+  fi
+}
+
+# failed, returned, obtained or none, from the log of the current session.
+licence_state() {
+  if grep -q -E 'License validation failed|UnsatisfiedLinkError|Timeout waiting for DSLS' "$LOG" 2>/dev/null; then
+    echo failed
+  elif grep -q 'Client: return licenses' "$LOG" 2>/dev/null; then
+    echo returned
+  elif grep -q 'with expiration' "$LOG" 2>/dev/null; then
+    echo obtained
+  else
+    echo none
+  fi
+}
+
+# Waits until the log stops growing for $1 seconds, at most $2 seconds:
+# the projects opened at start-up are then loaded.
+wait_quiet() {
+  quiet=0
+  total=0
+  last=$(wc -c < "$LOG")
+  while [ "$quiet" -lt "$1" ] && [ "$total" -lt "$2" ]; do
+    sleep 2
+    total=$((total + 2))
+    size=$(wc -c < "$LOG")
+    if [ "$size" -eq "$last" ]; then
+      quiet=$((quiet + 2))
+    else
+      quiet=0
+      last=$size
+    fi
+  done
+}
+
+# Waits for the desktop's window manager, at most 60 seconds: right after `docker compose up`,
+# it is still starting, and wmctrl cannot list the windows yet.
+wait_desktop() {
+  waited=0
+  until wmctrl -l > /dev/null 2>&1; do
+    if [ "$waited" -ge 60 ]; then
+      echo "The desktop is not up after 60s."
+      exit 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+# Launches MagicDraw unless it runs, then waits for its licence and main window.
+# Run it again after answering a dialog: it carries on waiting.
+start() {
+  wait_desktop
+  # docker compose exec looks abc up when it starts. Too soon after docker compose up, the container
+  # has not yet given abc its PUID: this abc cannot write MagicDraw's files in /config.
+  if [ "$(id -u)" != "$(id -u abc)" ]; then
+    echo "The container was still starting: run mdctl start again."
+    exit 1
+  fi
+  if ! is_running; then
+    # setsid: MagicDraw outlives this docker exec session.
+    setsid md-run > "$LOG" 2>&1 < /dev/null &
+    # MagicDraw loads the installed plugin: classes compiled from now on are newer than what it runs.
+    touch "$RELOAD_MARK"
+    echo "MagicDraw launched, log in build/md-session/md-run.log"
+  fi
+  waited=0
+  while [ "$waited" -lt "$START_TIMEOUT" ]; do
+    if [ "$(licence_state)" = failed ]; then
+      echo "Licence refused:"
+      grep -E 'License validation failed|UnsatisfiedLinkError|Timeout waiting for DSLS' "$LOG" | head -n 3
+      exit 1
+    fi
+    if [ "$waited" -gt 10 ] && ! is_running; then
+      echo "MagicDraw stopped during start-up: see the log."
+      exit 1
+    fi
+    # Ready first: once the project is loaded, the windows it opened on the way are closed.
+    if has_main_window && [ "$(licence_state)" = obtained ]; then
+      wait_quiet 6 60
+      stop_on_dialog
+      echo "MagicDraw is up, licence obtained."
+      exit 0
+    fi
+    stop_on_dialog
+    sleep 2
+    waited=$((waited + 2))
+  done
+  echo "MagicDraw is not up after ${START_TIMEOUT}s."
+  shoot "start-timeout.png"
+  exit 1
+}
+
+# Closes the main window like File > Exit, then waits for the licence to be returned.
+stop() {
+  if ! is_running; then
+    echo "MagicDraw is not running."
+    exit 0
+  fi
+  stop_on_dialog
+  # The window manager asks MagicDraw to close its main window, as the close button would.
+  # Run again after answering the save dialog, MagicDraw is already closing: no window left to close,
+  # and a failing wmctrl would end the script (set -e) with no message. The wait below decides.
+  if has_main_window; then
+    wmctrl -c 'CATIA | ' || true
+  fi
+  waited=0
+  while is_running && [ "$waited" -lt "$STOP_TIMEOUT" ]; do
+    sleep 2
+    waited=$((waited + 2))
+    stop_on_dialog
+  done
+  if is_running; then
+    echo "MagicDraw still runs after ${STOP_TIMEOUT}s."
+    shoot "stop-timeout.png"
+    exit 1
+  fi
+  if [ "$(licence_state)" != returned ]; then
+    echo "MagicDraw stopped, but the log does not show the licence being returned."
+    exit 1
+  fi
+  echo "MagicDraw stopped, licence returned."
+}
+
+status() {
+  if is_running; then
+    pid=$(pgrep -f "$JAVA_PATTERN" | head -n 1)
+    uptime=$(ps -o etime= -p "$pid" | tr -d ' ')
+    memory=$(( $(ps -o rss= -p "$pid") / 1024 ))
+    echo "MagicDraw: running (pid $pid, up $uptime, ${memory} MB)"
+  else
+    echo "MagicDraw: not running"
+  fi
+  echo "Licence: $(licence_state)"
+  echo "Windows:"
+  window_titles | sed 's/^/  /'
+}
+
+screenshot() {
+  name="${1:-md-$(date +%Y%m%d-%H%M%S)}"
+  case "$name" in
+    *.png) ;;
+    *) name="$name.png" ;;
+  esac
+  shoot "$name"
+}
+
+# Pushes the classes compiled since the last reload (or since start) into the running MagicDraw,
+# through its debugger port: the next call to their methods runs the new code, without a restart.
+# What the JVM cannot apply (a class not loaded yet, a change it refuses) needs a restart instead.
+reload() {
+  if ! is_running; then
+    echo "MagicDraw is not running."
+    exit 1
+  fi
+  if [ ! -f "$RELOAD_MARK" ]; then
+    echo "No reload mark: start MagicDraw with mdctl start."
+    exit 1
+  fi
+  # Taken before the search, so that a class compiled during the reload is pushed next time.
+  next_mark="$RELOAD_MARK.next"
+  touch "$next_mark"
+  changed=$(find "$CLASSES" -name '*.class' -newer "$RELOAD_MARK" | sort)
+  if [ -z "$changed" ]; then
+    rm -f "$next_mark"
+    echo "No class compiled since the last reload."
+    exit 0
+  fi
+  count=$(echo "$changed" | wc -l | tr -d ' ')
+  # One jdb command per class: .../classes/kotlin/main/a/b/C.class is the class a.b.C (a module's folder
+  # must end in /classes, as Gradle's build/classes does).
+  commands=$(echo "$changed" | while read -r file; do
+    class=$(echo "$file" | sed -E 's#^.*/classes/[^/]+/(main|test)/##; s#\.class$##; s#/#.#g')
+    echo "redefine $class $file"
+  done)
+  output=$(printf '%s\nquit\n' "$commands" | /opt/jbr/bin/jdb -attach "$DEBUG_ADDRESS" 2>&1)
+  echo "$output" > /artifacts/last-reload.log
+  # jdb only prints something for a class it could not redefine.
+  failures=$(echo "$output" | grep -i -E 'error|exception|no class|not found|unable' || true)
+  if [ -n "$failures" ]; then
+    rm -f "$next_mark"
+    echo "Reload failed for some of the $count classes (full output: build/md-session/last-reload.log):"
+    echo "$failures"
+    echo "Restart instead: mdctl stop, ./gradlew installTestPlugin, mdctl start."
+    exit 1
+  fi
+  mv "$next_mark" "$RELOAD_MARK"
+  echo "Reloaded $count classes."
+}
+
+# Clicks at x y, then shows a mark there for 2 s, for a person watching the desktop.
+click() {
+  if [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
+    usage
+  fi
+  xdotool mousemove "$1" "$2" click 1
+  # After the click, so that the mark does not take it; setsid lets it outlive this command.
+  setsid md-mark "$1" "$2" > /dev/null 2>&1 < /dev/null &
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  status) status ;;
+  screenshot) screenshot "${2:-}" ;;
+  reload) reload ;;
+  click) click "${2:-}" "${3:-}" ;;
+  *) usage ;;
+esac

@@ -1,0 +1,57 @@
+# MagicDraw agent desktop: a Linux desktop in a container, running the example plugin's MagicDraw
+# (omf-example-plugin/build/install, built by ./gradlew installTestPlugin), driven by QA/scripts/qa.
+# One desktop per worktree: Compose names the project after the folder, so each worktree gets its own
+# container and its own ports. Desktop address: QA/scripts/qa url, or docker compose port desktop 3000.
+services:
+  desktop:
+    build: docker
+    # MagicDraw's DSLS licence library is x86-64 only: on Apple Silicon, Docker emulates this image.
+    platform: linux/amd64
+    shm_size: "1gb"
+    mem_limit: 6g
+    # Healthy once the desktop is served: the container has then finished starting, and abc has its PUID.
+    # Start it with `docker compose up -d --wait`, which returns only then.
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:3000/"]
+      interval: 2s
+      retries: 30
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: Europe/Paris
+      SELKIES_MANUAL_WIDTH: "1280"
+      SELKIES_MANUAL_HEIGHT: "800"
+      # Selkies 2.3 starts Xvfb with -auth on this file: without it every X client (MagicDraw, wmctrl,
+      # xdotool) is refused with "Authorization required".
+      XAUTHORITY: /config/.XDG/Xauthority
+      # Optional extra JVM options for MagicDraw (.env), such as -Domf.example.warnAtStartup=true;
+      # md-run appends them to what runPlugin passes. Split on spaces.
+      MD_JAVA_OPTS: "${MD_JAVA_OPTS:-}"
+      # The MagicDraw product and version (md-run): launcher name and user folder under /config.
+      MD_PRODUCT: "${MD_PRODUCT:-mcse}"
+      MD_USER_FOLDER: "${MD_USER_FOLDER:-.magic.cyber.systems.engineer/2026x}"
+      # OMF's code is spread over several modules: mdctl reload looks in each one's classes (mounted below).
+      MD_CLASSES: /wt/modules
+    ports:
+      # No published port: Docker picks a free one, so worktrees never collide.
+      # 3000 is the desktop over plain HTTP, for a browser on this machine: 127.0.0.1 counts as a secure
+      # origin, and Safari refuses the video WebSocket behind 3001's self-signed certificate.
+      - target: 3000
+        host_ip: 127.0.0.1
+      - target: 3001
+        host_ip: 127.0.0.1
+      - target: 5005
+        host_ip: 127.0.0.1
+    volumes:
+      # The install Gradle builds on the host: MagicDraw, the example plugin and its test plugin.
+      - ./omf-example-plugin/build/install:/wt/build/install
+      # The test projects (QA/README.md): opened from /wt/sandbox, read-only so a sandbox is never saved.
+      - ./sandbox:/wt/sandbox:ro
+      # The classes Gradle compiles on the host, which mdctl reload pushes into the running MagicDraw.
+      - ./omf-core-framework/build/classes:/wt/modules/omf-core-framework/classes:ro
+      - ./omf-public-features/build/classes:/wt/modules/omf-public-features/classes:ro
+      - ./omf-example-plugin/build/classes:/wt/modules/omf-example-plugin/classes:ro
+      - ./build/md-session:/artifacts
+      # Per machine (.env): the licence files, read-only, and the seed of MagicDraw's user folder.
+      - ${MD_LICENSES:?set MD_LICENSES in .env}:/var/DassaultSystemes/Licenses:ro
+      - ${MD_SEED:?set MD_SEED in .env}:/seed:ro

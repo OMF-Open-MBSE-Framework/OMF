@@ -1,6 +1,11 @@
-# Shell scripts stay LF on every OS: a script with CRLF line endings does not run on Linux (e.g. a Jenkins agent).
+# Shell scripts and container files stay LF on every OS: a script with CRLF line endings does not run
+# on Linux (a Jenkins agent, the agent desktop container).
 gradlew text eol=lf
 *.sh text eol=lf
+compose.yaml text eol=lf
+.env.example text eol=lf
+docker/** text eol=lf
+QA/scripts/** text eol=lf
 # Windows scripts stay CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Starts MagicDraw from the mounted install the way `gradlew runPlugin` does,
+# plus the debug port (5005) and enhanced class redefinition for hot swap.
+# Run it as the desktop user: docker compose exec -u abc desktop md-run
+set -eu
+
+INSTALL=/wt/build/install
+# The launcher's properties file, named after the product in the MagicDraw archive (mdVersionShort in
+# gradle.properties): mcse for Magic Cyber Systems Engineer, msosa for Magic Systems of Systems Architect.
+PRODUCT="${MD_PRODUCT:-mcse}"
+# MagicDraw's user folder, in abc's home in webtop: it keeps its user files there, licence state included.
+# The folder name follows the product and the version (here: Magic Cyber Systems Engineer 2026x).
+USER_DIR="/config/${MD_USER_FOLDER:-.magic.cyber.systems.engineer/2026x}"
+
+# The X display of the webtop desktop, unless the caller sets another one.
+export DISPLAY="${DISPLAY:-:1}"
+
+if [ ! -f "$INSTALL/bin/$PRODUCT.properties" ]; then
+  echo "No MagicDraw in $INSTALL (bin/$PRODUCT.properties): run the Gradle install on the host first." >&2
+  exit 1
+fi
+
+# Seed the licence on first start only: MagicDraw updates these files afterwards.
+if [ ! -f "$USER_DIR/mdmain.ini" ]; then
+  mkdir -p "$USER_DIR/data"
+  cp /seed/mdmain.ini "$USER_DIR/mdmain.ini"
+  cp /seed/data/global.opt "$USER_DIR/data/global.opt"
+fi
+
+# MagicDraw's arguments use paths relative to the install (bin/, data/, lib/).
+cd "$INSTALL"
+
+# Reads one key of the launcher's properties file, a Java properties file where \: means : and \= means =.
+prop() {
+  grep "^$1=" "bin/$PRODUCT.properties" \
+    | cut -d= -f2- \
+    | sed -e 's/\\:/:/g' -e 's/\\=/=/g'
+}
+
+JAVA_ARGS=$(prop JAVA_ARGS)
+CLASSPATH=$(prop CLASSPATH)
+MAIN_CLASS=$(prop MAIN_CLASS)
+
+# exec: Java replaces this script, so a stop signal reaches MagicDraw directly.
+# $JAVA_ARGS and $MD_JAVA_OPTS stay unquoted: the shell must split them into separate arguments.
+# -Dmd.development, -Dmd.class.path (the Java version) and DEVELOPER -verbose are what runPlugin
+# passes (OMF Gradle plugin); TESTER is carried over from the Stellantis plugin's desktop.
+# shellcheck disable=SC2086
+exec /opt/jbr/bin/java $JAVA_ARGS \
+  -Dmd.development=true \
+  -Dmd.class.path=21 \
+  -XX:+AllowEnhancedClassRedefinition \
+  ${MD_JAVA_OPTS:-} \
+  -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 \
+  -cp "$CLASSPATH" \
+  "$MAIN_CLASS" \
+  DEVELOPER -verbose TESTER
