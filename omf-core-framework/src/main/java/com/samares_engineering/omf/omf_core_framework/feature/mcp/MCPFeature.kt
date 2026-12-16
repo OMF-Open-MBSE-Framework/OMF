@@ -39,7 +39,6 @@ abstract class MCPFeature(name: String) : AFeature(name) {
 
     override fun initOptions(): List<Option> = emptyList()
 
-    override fun initProjectOnlyOptions(): List<Option> = emptyList()
 
     override fun initLifeCycleHooks(): List<Hook> = emptyList()
 

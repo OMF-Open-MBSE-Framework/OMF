@@ -142,8 +142,8 @@ internal class MCPToolInvoker(private val feature: MCPFeature) {
 
     private fun collectActionNames(actions: List<UIAction>?, names: MutableSet<String>) {
         actions?.forEach { action ->
-            if (action is AUIAction && action.javaClass.getAnnotation(MDAction::class.java) != null) {
-                names.add(action.name)
+            if (action is AUIAction<*, *> && action.javaClass.getAnnotation(MDAction::class.java) != null) {
+                names.add(action.getName())
             }
         }
     }
@@ -218,22 +218,24 @@ internal class MCPToolInvoker(private val feature: MCPFeature) {
         return null
     }
 
-    private fun findAction(actionName: String): AUIAction {
+    // AUIAction is generic in its element type since the SysML v2 actions; the MCP tools hand UML elements.
+    @Suppress("UNCHECKED_CAST")
+    private fun findAction(actionName: String): AUIAction<Element, *> {
         val plugin = feature.plugin
             ?: throw IllegalStateException("MCP feature plugin is not initialized")
         for (omfFeature in plugin.features) {
-            findInList(omfFeature.getUIActions(), actionName)?.let { return it }
-            findInList(omfFeature.getProjectOnlyUIActions(), actionName)?.let { return it }
+            findInList(omfFeature.getUIActions(), actionName)?.let { return it as AUIAction<Element, *> }
+            findInList(omfFeature.getProjectOnlyUIActions(), actionName)?.let { return it as AUIAction<Element, *> }
         }
         throw IllegalArgumentException("Unknown MCP action: $actionName")
     }
 
-    private fun findInList(actions: List<UIAction>?, actionName: String): AUIAction? =
+    private fun findInList(actions: List<UIAction>?, actionName: String): AUIAction<*, *>? =
         actions?.firstOrNull { action ->
-            action is AUIAction &&
+            action is AUIAction<*, *> &&
                 action.javaClass.getAnnotation(MDAction::class.java) != null &&
-                action.name == actionName
-        } as AUIAction?
+                action.getName() == actionName
+        } as AUIAction<*, *>?
 
     @Suppress("UNCHECKED_CAST")
     private fun extractElements(args: Array<out Any?>): List<Element> {

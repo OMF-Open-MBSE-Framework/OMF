@@ -9,11 +9,12 @@ import com.nomagic.magicdraw.uml2.Connectors
 import com.nomagic.ui.ProgressStatusRunner
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdports.Port
-import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.AUIAction
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.ElementUIAction
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.BrowserAction
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.DeactivateListener
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.DiagramAction
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.MDAction
+import com.samares_engineering.omf.omf_core_framework.utils.OMFUtils
 import com.samares_engineering.omf.omf_core_framework.utils.profile.Profile
 import com.samares_engineering.omf.omf_public_features.mergefeature.MergeDiagramSupport
 import com.samares_engineering.omf.omf_public_features.mergefeature.PortMerger
@@ -22,7 +23,7 @@ import com.samares_engineering.omf.omf_public_features.mergefeature.PortMerger
 @DiagramAction
 @DeactivateListener
 @MDAction(actionName = "Merge Ports", category = "OMF.Merge")
-class MergePortsAction : AUIAction() {
+class MergePortsAction : ElementUIAction() {
 
     override fun checkAvailability(selectedElements: List<Element>): Boolean {
         if (selectedElements.size < 2) return false
@@ -41,7 +42,7 @@ class MergePortsAction : AUIAction() {
                 val result = PortMerger.merge(ports)
                 val connectors = ports.flatMap { Connectors.collectConnectors(it) }.distinct()
                 MergeDiagramSupport.refreshAfterPortMerge(
-                    diagram,
+                    OMFUtils.getActiveDiagram(),
                     result.removedPorts,
                     result.survivor,
                     connectors,

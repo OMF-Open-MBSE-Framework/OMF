@@ -7,6 +7,15 @@ plugins {
 
 group omfPackage + '.' + mdVersionShort
 
+// Gradle configures the subprojects in alphabetical order, so this one before omf-public-features,
+// omf-test-framework and omf-utils. The publications below read their `components.java`, which exists only once they are
+// configured; and the OMF gradle plugin resolves 'pluginLibrary' while this project is being configured, which
+// would otherwise configure omf-public-features nested inside this one and make its Kotlin plugin fail with
+// "Gradle#projectsEvaluated(Action) cannot be executed in the current context".
+evaluationDependsOn(':omf-public-features')
+evaluationDependsOn(':omf-test-framework')
+evaluationDependsOn(':omf-utils')
+
 // ============================= GLOBAL VARIABLES DECLARATION =============================
 ext.thePluginDeliveryName = omfPackage + ".plugin" + "_" + version
 ext.theTestPluginDeliveryName = omfPackage + ".test-plugin" + "_" + version

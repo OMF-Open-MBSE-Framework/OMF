@@ -11,7 +11,7 @@ import com.nomagic.uml2.ext.magicdraw.auxiliaryconstructs.mdinformationflows.Inf
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.NamedElement;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdinternalstructures.Connector;
-import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.AUIAction;
+import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.ElementUIAction;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.BrowserAction;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.DeactivateListener;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.annotations.DiagramAction;
@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @BrowserAction
 @DeactivateListener
 @MDAction(actionName = "Reverse Item Flows", category = "")
-public class ReverseItemFlowsAction extends AUIAction {
+public class ReverseItemFlowsAction extends ElementUIAction {
 
     @Override
     public boolean checkAvailability(List<Element> selectedElements) {
