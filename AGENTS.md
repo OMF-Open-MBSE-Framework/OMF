@@ -109,9 +109,10 @@ When configuring `omf-example-plugin/build.gradle`:
   - look at the decompiled MagicDraw classes in IntelliJ external libraries
 - When you are sure about some obscure/undocumented MagicDraw aspect, record it as that skill says, if it is
   installed; otherwise tell the user what you found
+- Only create custom exceptions if there is an existing (or a reasonable expectation) that calling code will want to discriminate between exceptions. 99% of cases not necessary just use base OMF exceptions.
 
 ## Requirements
 
-- JDK 17
-- Kotlin 1.9.23
+- JDK 21 (`jvmVersion` in gradle.properties)
+- Kotlin 2.4.0 (`kotlinVersion` in gradle.properties)
 - A MagicDraw 2026x version (configurable via `mdVersionShort` in gradle.properties)

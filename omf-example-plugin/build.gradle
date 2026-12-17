@@ -95,7 +95,11 @@ dependencies {
 
     pluginLibrary 'org.eclipse.jetty:jetty-server:9.4.38.v20210224'
     pluginLibrary 'org.eclipse.jetty:jetty-servlet:9.4.38.v20210224'
-    pluginLibrary 'org.jetbrains.kotlin:kotlin-reflect:2.0.20'
+    pluginLibrary "org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion"
+
+    // MCP server feature (omf-public-features/mcp): redeclared so the runtime library set is explicit
+    pluginLibrary "io.modelcontextprotocol:kotlin-sdk-server:$mcpKotlinSdkVersion"
+    pluginLibrary "io.ktor:ktor-server-cio:$ktorVersion"
 
     pluginLibrary 'com.github.javaparser:javaparser-core:3.26.2'
 

@@ -13,6 +13,12 @@ java {
     withJavadocJar()
 }
 
+kotlin {
+    jvmToolchain {
+        languageVersion = JavaLanguageVersion.of(jvmVersion)
+    }
+}
+
 repositories {
     mavenCentral()
 }
@@ -33,4 +39,10 @@ dependencies {
     compileOnly fileTree(dir: 'build/install/plugins', include: ['**/*.jar'])
 
     implementation 'com.squareup:javapoet:1.13.0'
+
+    // MCP server feature (mcp package): Kotlin MCP SDK over Ktor CIO, Streamable HTTP transport.
+    // The SDK brings ktor-server-core/sse/content-negotiation, kotlinx-serialization-json and kotlin-logging transitively.
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion"
+    implementation "io.modelcontextprotocol:kotlin-sdk-server:$mcpKotlinSdkVersion"
+    implementation "io.ktor:ktor-server-cio:$ktorVersion"
 }
