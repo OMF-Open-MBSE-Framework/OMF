@@ -5,7 +5,6 @@ import com.nomagic.magicdraw.properties.Property;
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.core.OptionNotFound;
 import com.samares_engineering.omf.omf_core_framework.feature.EnvOptionsHelper;
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature;
-import com.samares_engineering.omf.omf_core_framework.feature.mcp.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.AOptionListener;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionImpl;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.options.option.OptionKind;
@@ -98,7 +97,6 @@ public class FeatureActivationFromOption_OptionHelper extends EnvOptionsHelper {
         List<OMFFeature> features = new ArrayList<>(getFeature().getPlugin().getFeatures());
         features.remove(getFeature());
         return features.stream()
-                .filter(feature -> !DefaultMCPFeature.FEATURE_NAME.equals(feature.getName()))
                 .map(this::getFeatureActivationPropertyName)
                 .map(this::getPropertyByName)
                 .collect(Collectors.toList());

@@ -44,6 +44,6 @@ class McpOptionsHelper(feature: OMFFeature) : EnvOptionsHelper(feature) {
         const val ENABLED = "MCP server enabled"
         const val PORT = "MCP server port"
         const val TOKEN = "MCP server bearer token (empty = no authentication, local access only)"
-        const val DEFAULT_PORT = 9851
+        const val DEFAULT_PORT = 9852
     }
 }

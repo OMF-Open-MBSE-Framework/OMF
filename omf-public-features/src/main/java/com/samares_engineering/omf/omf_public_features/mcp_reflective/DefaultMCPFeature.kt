@@ -3,7 +3,7 @@
  * @Licence: EPL 2.0
  ******************************************************************************/
 
-package com.samares_engineering.omf.omf_core_framework.feature.mcp
+package com.samares_engineering.omf.omf_public_features.mcp_reflective
 
 /** Default MCP feature aggregating discovered OMF capabilities and exposing them on HTTP. */
 class DefaultMCPFeature : MCPFeature(FEATURE_NAME) {

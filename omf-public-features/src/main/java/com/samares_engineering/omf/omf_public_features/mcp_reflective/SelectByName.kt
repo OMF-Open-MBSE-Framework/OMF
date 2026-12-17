@@ -3,7 +3,7 @@
  * @Licence: EPL 2.0
  ******************************************************************************/
 
-package com.samares_engineering.omf.omf_core_framework.feature.mcp
+package com.samares_engineering.omf.omf_public_features.mcp_reflective
 
 import java.util.Locale
 

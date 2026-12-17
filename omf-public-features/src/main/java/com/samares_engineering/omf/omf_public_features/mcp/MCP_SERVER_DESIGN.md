@@ -18,7 +18,7 @@ MagicDraw UI, SysML v2 API (the 2026x SysML v2 REST API is a separate surface).
 
 ```
  Agent (Claude Code, Claude Desktop, ...)
-   │  MCP over Streamable HTTP  —  http://127.0.0.1:9851/mcp  (+ optional "Authorization: Bearer <token>")
+   │  MCP over Streamable HTTP  —  http://127.0.0.1:9852/mcp  (+ optional "Authorization: Bearer <token>")
    ▼
  Ktor CIO embedded server (inside the MagicDraw JVM, OMF plugin classloader)     McpServerRunner
    │  io.modelcontextprotocol kotlin-sdk-server: sessions, JSON-RPC, tools/resources registry
@@ -36,7 +36,7 @@ MagicDraw UI, SysML v2 API (the 2026x SysML v2 REST API is a separate surface).
 | Component | File | Role |
 |---|---|---|
 | Feature | `McpServerFeature.kt` | `SimpleFeature("MCP Server Feature")`: options, 2 menu actions, startup hook, start/stop wiring |
-| Options | `McpOptionsHelper.kt` | enabled (Boolean, default true), port (Number, default 9851), bearer token (Password, empty = none) |
+| Options | `McpOptionsHelper.kt` | enabled (Boolean, default true), port (Number, default 9852), bearer token (Password, empty = none) |
 | Server lifecycle | `McpServerRunner.kt` | Ktor `embeddedServer(CIO, host = "127.0.0.1")`, bearer check, `applyOptions()`, JVM shutdown hook |
 | MCP server | `McpServerBuilder.kt` | SDK `Server` (capabilities, instructions), registers tools and the `omf://guide` resource |
 | Tool DSL | `McpToolSupport.kt` | `Server.modelTool(name, description, schema, write) { args -> JsonElement }`, schema builder, argument accessors, `McpModel` |
@@ -223,8 +223,8 @@ stereotype which rolls the created element back, bad option value, missing filte
 through the Options dialog, restart on a busy port, Teamwork Cloud projects.
 
 - Compile: `./gradlew :omf-public-features:compileKotlin`.
-- Manual: `./gradlew runPlugin`, check the UI console for `[MCP] server listening on http://127.0.0.1:9851/mcp`,
-  then the JSON-RPC sequence below or `claude mcp add --transport http magicdraw http://127.0.0.1:9851/mcp`.
+- Manual: `./gradlew runPlugin`, check the UI console for `[MCP] server listening on http://127.0.0.1:9852/mcp`,
+  then the JSON-RPC sequence below or `claude mcp add --transport http magicdraw http://127.0.0.1:9852/mcp`.
 - Functional: `LocalMcpBatch` (`omf-example-plugin/src/test/.../suites/batches/LocalMcpBatch.kt`, first batch in
   `OMFExampleTestPlugin.TEST_BATCHES`) runs three cases from `suites/testcases/mcp/` over HTTP with a JDK
   `HttpClient` (`McpTestClient`), headless via `./gradlew runTestsNoLog`:
@@ -243,16 +243,16 @@ through the Options dialog, restart on a busy port, Teamwork Cloud projects.
 
 ```bash
 # 1. initialize (read the Mcp-Session-Id response header)
-curl -i -X POST http://127.0.0.1:9851/mcp -H "Content-Type: application/json" \
+curl -i -X POST http://127.0.0.1:9852/mcp -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0.0"}}}'
 # 2. initialized notification
-curl -i -X POST http://127.0.0.1:9851/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+curl -i -X POST http://127.0.0.1:9852/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -H "MCP-Protocol-Version: 2025-06-18" -H "Mcp-Session-Id: <id>" -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
 # 3. tools/list and a call
-curl -X POST http://127.0.0.1:9851/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+curl -X POST http://127.0.0.1:9852/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -H "MCP-Protocol-Version: 2025-06-18" -H "Mcp-Session-Id: <id>" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-curl -X POST http://127.0.0.1:9851/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+curl -X POST http://127.0.0.1:9852/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -H "MCP-Protocol-Version: 2025-06-18" -H "Mcp-Session-Id: <id>" -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_status","arguments":{}}}'
 ```
 Add `-H "Authorization: Bearer <token>"` when a token is configured.

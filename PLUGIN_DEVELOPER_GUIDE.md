@@ -500,7 +500,8 @@ Import these as `pluginLibrary` dependencies to get ready-to-use functionality:
 | Feature class | What it provides |
 |---|---|
 | `APIServerFeature` | Embedded Jetty REST API server — exposes the open model over HTTP. Port configurable via env options. |
-| `McpServerFeature` | MCP (Model Context Protocol) server for external LLM agents — read, search and edit the open model, read/write env options, over Streamable HTTP on `127.0.0.1:9851/mcp` (port and bearer token configurable via env options). See [MCP_SERVER_DESIGN.md](omf-public-features/src/main/java/com/samares_engineering/omf/omf_public_features/mcp/MCP_SERVER_DESIGN.md). |
+| `McpServerFeature` | MCP (Model Context Protocol) server for external LLM agents — read, search and edit the open model, read/write env options, over Streamable HTTP on `127.0.0.1:9852/mcp` (port and bearer token configurable via env options). See [MCP_SERVER_DESIGN.md](omf-public-features/src/main/java/com/samares_engineering/omf/omf_public_features/mcp/MCP_SERVER_DESIGN.md). |
+| `DefaultMCPFeature` (`mcp_reflective`) | Experimental second MCP server, kept side by side with `McpServerFeature` until one design is chosen: REST catalogue + MCP Streamable HTTP on `127.0.0.1:9851`, tools discovered by reflection (factories, layout, every `@MDAction`). **No authentication**: register it only in a development plugin. |
 | `TestGenerationFeature` | Generates JUnit test stubs from model snapshots using JavaPoet + JavaParser |
 | `StereotypesFeature` | CSV-driven stereotype application rules (`type_config.csv`, `instance_config.csv`, `organizer_config.csv`) |
 | `CloneElementFeature` | Browser actions to clone Part, Port, Property, or Type elements |

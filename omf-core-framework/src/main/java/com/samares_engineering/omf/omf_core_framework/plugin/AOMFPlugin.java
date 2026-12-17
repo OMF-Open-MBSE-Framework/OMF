@@ -24,7 +24,6 @@ import com.samares_engineering.omf.omf_core_framework.errormanagement2.logging.l
 import com.samares_engineering.omf.omf_core_framework.errors.exceptions.core.PluginRegisteringException;
 import com.samares_engineering.omf.omf_core_framework.feature.FeatureRegisterer;
 import com.samares_engineering.omf.omf_core_framework.feature.OMFFeature;
-import com.samares_engineering.omf.omf_core_framework.feature.mcp.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFBrowserConfigurator;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFDiagramConfigurator;
 import com.samares_engineering.omf.omf_core_framework.feature.registrables.actions.configurators.implementations.OMFMainMenuConfigurator;
@@ -271,10 +270,6 @@ public abstract class AOMFPlugin extends Plugin implements OMFPlugin, OMFPluginI
                     features.put(f.getName(), f);
                 }
             });
-
-            if (!features.containsKey(DefaultMCPFeature.FEATURE_NAME)) {
-                features.put(DefaultMCPFeature.FEATURE_NAME, new DefaultMCPFeature());
-            }
         } catch (Exception e) {
             throw new PluginRegisteringException("Error occurred during FeatureConfiguration", e);
         }

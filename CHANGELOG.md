@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - foojay toolchain resolver: Gradle downloads the `jvmVersion` JDK when it is not installed
 - `.gitattributes` keeping shell scripts LF and Windows scripts CRLF, so they run on Linux CI
 - Agent desktop (`compose.yaml`, `docker/`, `QA/`): the example plugin's MagicDraw in a Linux desktop container, driven by `QA/scripts/qa`, for checking framework behaviour in the real UI
+- `McpServerFeature` (`omf-public-features`): MCP server for LLM agents on `127.0.0.1:9852/mcp`, Kotlin MCP SDK, optional bearer token (env options)
 - Example test plugin: `FrameworkFixesBatch`, and `-PtestBatches=<simple class names>` on `runTests`/`runTestsNoLog`/`debugTests` to run only some batches
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - **BREAKING**: a listener on a *project* option (`addListener`, `addListenerToRegister`) now hears only that option, once per change of its value, in every open project; the event's source is that project's `ProjectOptions` and its property name the option id. `Option.addProjectListener`/`removeProjectListener` are removed (they hung a listener on whichever project was active)
 - `Option.removeListener`, `removeAllListeners` and `unregister` now remove the listeners: `getRegisteredListener()` was never filled
 ### Fixed
@@ -35,6 +37,7 @@ Examples
 - `OptionsExampleFeature`: demonstrates how to define and use environment and project property options
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - **BREAKING**: Migrated to 2026x API — several API changes in SysMLV2, TWC, and diagram management
 - **BREAKING**: JVM version upgraded from 17 to 21
 - Kotlin upgraded to 2.4.0
@@ -67,6 +70,7 @@ Examples
 - Parametric Diagram Generation example
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - Improve omf notification manager to be able to accept custom notifications
 - Update gradle plugin to launch java with the jvmVersion specified in the gradle.properties (no need to change gradle jvm now !)
 - Release process to maven central changed to use jrelease gradle plugin & the publish portal API as the previous way was deprecated
@@ -84,6 +88,7 @@ Examples
   - MetaClass: Allows getting the metaclass of an element or stereotype
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 ### Fixed
 - CloneManager: 
   - Fixed an issue where the clone manager would not clone the connectors anymore
@@ -94,6 +99,7 @@ Examples
 - display expanded text to ui console as well
 - new notification method in OMFLog allowing to expand extra text
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 ### Fixed
 
 ## [2.0.0] - 2024-09-07
@@ -103,6 +109,7 @@ Examples
 - Several new hooks
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - Feature hooks are now generic feature items
 - Error management & logging 2.0 
 - OMF Comparator was moved from omf-test-framework to omf-core-framework, and dependencies from omf-test were removed
@@ -122,6 +129,7 @@ Examples
 - 2 new function to get test elements by name and human name in AbtractTestCase
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - OMFTestFramework : New comparator logger for OMF Test Framework, not nested anymore but taking the comparator output.
 
 ### Fixed
@@ -144,6 +152,7 @@ Examples
 - Fix issues with registering/unregistering menu actions.
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - OMF actions moved to "OMF/OMF Test" parent category to tidy up the example plugin
 
 ## [1.0.60] - 2023-10-05
@@ -180,6 +189,7 @@ Examples
 
 ### Fixed
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 
 ## [1.0.25] - 2023-08-17
 
@@ -206,6 +216,7 @@ to validate a custom predicate
 - AMagicDrawFactory allow to set Null Project but will throw an exception if you try to get the MagicDrawFactory
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - Gradle build configuration and project properties changed to allow development in environments with 
 limited internet access and on the eclipse IDA
 - A number of gradle tasks where renamed and reorganized.
@@ -249,6 +260,7 @@ limited internet access and on the eclipse IDA
 - UIAction Menu could some time not be available in the menu bar.
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - FeatureRegisterer now uses a list of FeatureItemRegisterer allowing developer to customize how features registering are handling. 
  It also allows developer to add their own featureItems. 
 
@@ -268,6 +280,7 @@ limited internet access and on the eclipse IDA
 - Activate all features environment option which wasn't working at all
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - Rename debugJava task to 'runPlugin'
 - Change runPlugin to only use MagicDraw libs in classpath to better mimic the production environment
 - Rename dependency configuration names to make them more explicit
@@ -285,6 +298,7 @@ limited internet access and on the eclipse IDA
 - README.MD
 
 ### Changed
+- **BREAKING**: OMF plugins no longer start an MCP server on their own. `DefaultMCPFeature` moved from `omf-core-framework` (`feature.mcp`) to `omf-public-features` (`mcp_reflective`): a plugin that wants it registers it in `initFeatures()`. It is no longer hidden from the feature activation options, so users can switch it off
 - Rename java packages to be in line with our maven central namespace
 - Consolidate OMF as well as the gradle plugin into a single repository (this one)
 

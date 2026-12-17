@@ -29,6 +29,7 @@ import com.samares_engineering.omf.omf_public_features.activablefeatureoption.Fe
 import com.samares_engineering.omf.omf_public_features.clonefeature.CloneElementFeature;
 import com.samares_engineering.omf.omf_public_features.featuredeactivation.FeaturesDeactivationFeature;
 import com.samares_engineering.omf.omf_public_features.mcp.McpServerFeature;
+import com.samares_engineering.omf.omf_public_features.mcp_reflective.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_public_features.partblock_hyperttext.HyperLinkFeature;
 import com.samares_engineering.omf.smart_private.privatefeaturelibrary.patterncreation.PatternCreationFeature;
 
@@ -42,7 +43,9 @@ public class OMFExamplePlugin extends AOMFPlugin {
         List<OMFFeature> featuresToDeactivateByDefaultOnStartUp = List.of(
                 new ConnectionFeatureExample(),
                 new PatternCreationFeature(),
-                new StateActionExample()
+                new StateActionExample(),
+                // Quentin's MCP server (unauthenticated): off at start-up, switch it on in the feature activation options
+                new DefaultMCPFeature()
         );
         features.addAll(featuresToDeactivateByDefaultOnStartUp);
         features.addAll(List.of(
