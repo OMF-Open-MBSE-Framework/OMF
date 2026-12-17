@@ -28,8 +28,8 @@ import com.samares_engineering.omf.omf_example_plugin.features.sysmlv2_explo.Sys
 import com.samares_engineering.omf.omf_public_features.activablefeatureoption.FeatureActivationFromOptionFeature;
 import com.samares_engineering.omf.omf_public_features.clonefeature.CloneElementFeature;
 import com.samares_engineering.omf.omf_public_features.featuredeactivation.FeaturesDeactivationFeature;
-import com.samares_engineering.omf.omf_public_features.mcp.McpServerFeature;
-import com.samares_engineering.omf.omf_public_features.mcp_reflective.DefaultMCPFeature;
+import com.samares_engineering.omf.omf_public_features.mcp_hugo.McpServerFeature;
+import com.samares_engineering.omf.omf_public_features.mcp_quentin.DefaultMCPFeature;
 import com.samares_engineering.omf.omf_public_features.partblock_hyperttext.HyperLinkFeature;
 import com.samares_engineering.omf.smart_private.privatefeaturelibrary.patterncreation.PatternCreationFeature;
 

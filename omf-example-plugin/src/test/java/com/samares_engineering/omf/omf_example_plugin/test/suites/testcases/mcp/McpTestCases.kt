@@ -2,8 +2,8 @@ package com.samares_engineering.omf.omf_example_plugin.test.suites.testcases.mcp
 
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.NamedElement
 import com.samares_engineering.omf.omf_example_plugin.OMFExamplePlugin
-import com.samares_engineering.omf.omf_public_features.mcp.McpServerFeature
-import com.samares_engineering.omf.omf_public_features.mcp.McpServerRunner
+import com.samares_engineering.omf.omf_public_features.mcp_hugo.McpServerFeature
+import com.samares_engineering.omf.omf_public_features.mcp_hugo.McpServerRunner
 import com.samares_engineering.omf.omf_test_framework.templates.AbstractTestCase
 import com.samares_engineering.omf.omf_test_framework.utils.TestHelper
 import kotlinx.serialization.json.booleanOrNull

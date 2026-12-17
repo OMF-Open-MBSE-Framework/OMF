@@ -92,12 +92,12 @@ bearer-token implementation.
 one into the transport of the other) before any further merge.
 
 **Status (2026-12-17): developed side by side.** `feature/mcp-server` is merged into this branch (`d2eb439c`), and
-Quentin's server moved to `omf-public-features` as package `mcp_reflective` (no code change: it only used public
+Quentin's server moved to `omf-public-features` as package `mcp_quentin` (no code change: it only used public
 core APIs, and its `internal` objects moved together). Ports: Quentin's keeps **9851**, `McpServerFeature` now
 defaults to **9852** (an environment option already saved as 9851 keeps 9851: change it in the options). Class
 names and packages do not collide. Register both in the MCP client under different names to compare tools on the
-same project. The goal stays one server: fold the useful tools of `mcp_reflective` (simulation, diagram
-presentation, layout) into `McpServerFeature`, then delete `mcp_reflective`. `DiagramPresenter`,
+same project. The goal stays one server: fold the useful tools of `mcp_quentin` (simulation, diagram
+presentation, layout) into `McpServerFeature`, then delete `mcp_quentin`. `DiagramPresenter`,
 `SysMLDiagramFactory`, the `SysMLFactory` additions and the simulation engines stay in core.
 
 ### 3. Copyright headers changed from Samares-Engineering to an individual
